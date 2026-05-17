@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Metro Torrent</string>
+    <string name="station_name">TORRENT</string>
+    <string name="header_line">LÍNEA</string>
+    <string name="header_destination">DESTINO</string>
+    <string name="header_min">MIN</string>
+    <string name="loading">Cargando horarios…</string>
+    <string name="no_trains">No hay próximos trenes</string>
+    <string name="last_update_prefix">Actualizado:</string>
+    <string name="arriving">>>></string>
+    <string name="personal_message">APP creada por Javi</string>
+    <string name="exit_button">SALIR</string>
+</resources>

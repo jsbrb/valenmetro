@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:background="@color/row_bg"
+    android:paddingStart="8dp"
+    android:paddingEnd="8dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp"
+    android:gravity="center_vertical"
+    android:layout_marginBottom="2dp">
+
+    <!-- Line badge -->
+    <TextView
+        android:id="@+id/lineBadge"
+        style="@style/LineBadge"
+        android:layout_width="52dp"
+        android:layout_height="52dp"
+        android:textSize="18sp" />
+
+    <!-- Destination -->
+    <TextView
+        android:id="@+id/destination"
+        style="@style/LedText.Row"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:paddingStart="16dp"
+        android:textSize="24sp"
+        android:ellipsize="end"
+        android:maxLines="1" />
+
+    <!-- Minutes remaining -->
+    <TextView
+        android:id="@+id/minutes"
+        style="@style/LedText.Minutes"
+        android:layout_width="80dp"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:textSize="32sp" />
+
+</LinearLayout>

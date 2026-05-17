@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="background">#0A0A0A</color>
+    <color name="amber">#FF8C00</color>
+    <color name="amber_bright">#FFA500</color>
+    <color name="amber_dim">#CC7000</color>
+    <color name="panel_bg">#1A1A1A</color>
+    <color name="row_bg">#222222</color>
+    <color name="header_bg">#111111</color>
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+    <color name="divider_amber">#4DFF8C00</color>
+
+    <!-- Metro line colors from GTFS data -->
+    <color name="line_1_yellow">#FEC601</color>
+    <color name="line_2_red">#CE142B</color>
+    <color name="line_3_red">#DD052C</color>
+    <color name="line_5_purple">#8884BF</color>
+    <color name="line_7_cyan">#82CEE6</color>
+    <color name="line_9_green">#B7DD79</color>
+</resources>

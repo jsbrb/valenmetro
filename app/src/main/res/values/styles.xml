@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.MetroTorrent" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/amber</item>
+        <item name="colorPrimaryDark">@color/background</item>
+        <item name="colorAccent">@color/amber_bright</item>
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:statusBarColor">@color/background</item>
+        <item name="android:navigationBarColor">@color/background</item>
+    </style>
+
+    <style name="LedText" parent="Widget.AppCompat.TextView">
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:textColor">@color/amber</item>
+        <item name="android:letterSpacing">0.05</item>
+    </style>
+
+    <style name="LedText.Title">
+        <item name="android:textSize">32sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.15</item>
+    </style>
+
+    <style name="LedText.Header">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/amber_dim</item>
+        <item name="android:letterSpacing">0.1</item>
+    </style>
+
+    <style name="LedText.Row">
+        <item name="android:textSize">22sp</item>
+    </style>
+
+    <style name="LedText.Minutes">
+        <item name="android:textSize">28sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="LedText.Timestamp">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/amber_dim</item>
+    </style>
+
+    <style name="LedText.Loading">
+        <item name="android:textSize">18sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.1</item>
+    </style>
+
+    <style name="LedText.Clock">
+        <item name="android:textSize">36sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.2</item>
+    </style>
+
+    <style name="LedText.PersonalMessage">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/amber_dim</item>
+        <item name="android:letterSpacing">0.1</item>
+    </style>
+
+    <style name="LedText.ExitButton" parent="Widget.AppCompat.Button">
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:textColor">@color/black</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.15</item>
+        <item name="android:background">@color/amber</item>
+        <item name="android:minHeight">44dp</item>
+    </style>
+
+    <style name="StationSelectorDialog" parent="Theme.MaterialComponents.Dialog.Alert">
+        <item name="android:background">@color/panel_bg</item>
+        <item name="android:windowBackground">@color/panel_bg</item>
+        <item name="colorPrimary">@color/amber</item>
+        <item name="colorAccent">@color/amber_bright</item>
+        <item name="android:textColor">@color/amber</item>
+        <item name="android:textColorPrimary">@color/amber</item>
+        <item name="android:textColorSecondary">@color/amber_dim</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="buttonBarNegativeButtonStyle">@style/StationSelectorButton</item>
+        <item name="buttonBarPositiveButtonStyle">@style/StationSelectorButton</item>
+    </style>
+
+    <style name="StationSelectorButton" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/amber</item>
+        <item name="android:fontFamily">monospace</item>
+    </style>
+
+    <style name="LineBadge" parent="Widget.AppCompat.TextView">
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minWidth">36dp</item>
+        <item name="android:minHeight">36dp</item>
+        <item name="android:paddingStart">6dp</item>
+        <item name="android:paddingEnd">6dp</item>
+        <item name="android:paddingTop">2dp</item>
+        <item name="android:paddingBottom">2dp</item>
+    </style>
+</resources>

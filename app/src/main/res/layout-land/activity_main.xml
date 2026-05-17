@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/background"
+    android:padding="16dp"
+    android:gravity="center_vertical">
+
+    <!-- Current Time Display -->
+    <TextView
+        android:id="@+id/clockDisplay"
+        style="@style/LedText.Clock"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text=""
+        android:textSize="28sp"
+        android:layout_marginBottom="4dp" />
+
+    <!-- Station Name (tappable to select station) -->
+    <TextView
+        android:id="@+id/stationName"
+        style="@style/LedText.Title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="@string/station_name"
+        android:textSize="36sp"
+        android:layout_marginBottom="8dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:background="?attr/selectableItemBackground" />
+
+    <!-- Decorative separator -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="2dp"
+        android:background="@color/amber"
+        android:alpha="0.6"
+        android:layout_marginBottom="8dp" />
+
+    <!-- Column Headers -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:background="@color/header_bg"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp"
+        android:layout_marginBottom="4dp"
+        android:gravity="center_vertical">
+
+        <TextView
+            style="@style/LedText.Header"
+            android:layout_width="80dp"
+            android:layout_height="wrap_content"
+            android:text="@string/header_line"
+            android:gravity="center" />
+
+        <TextView
+            style="@style/LedText.Header"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/header_destination"
+            android:paddingStart="16dp" />
+
+        <TextView
+            style="@style/LedText.Header"
+            android:layout_width="80dp"
+            android:layout_height="wrap_content"
+            android:text="@string/header_min"
+            android:gravity="center" />
+    </LinearLayout>
+
+    <!-- Thin separator -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/divider_amber"
+        android:layout_marginBottom="2dp" />
+
+    <!-- Train list container -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:scrollbars="none"
+        android:maxHeight="300dp">
+
+        <LinearLayout
+            android:id="@+id/trainListContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </ScrollView>
+
+    <!-- Loading / No trains message -->
+    <TextView
+        android:id="@+id/statusMessage"
+        style="@style/LedText.Loading"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="@string/loading"
+        android:visibility="visible"
+        android:padding="16dp" />
+
+    <!-- Bottom separator -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/divider_amber"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="4dp" />
+
+    <!-- Last update timestamp -->
+    <TextView
+        android:id="@+id/lastUpdate"
+        style="@style/LedText.Timestamp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="" />
+
+    <!-- Personal message -->
+    <TextView
+        android:id="@+id/personalMessage"
+        style="@style/LedText.PersonalMessage"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="@string/personal_message"
+        android:layout_marginTop="2dp" />
+
+    <!-- Exit button -->
+    <TextView
+        android:id="@+id/exitButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/exit_button"
+        android:gravity="center"
+        android:minHeight="40dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
+        android:fontFamily="monospace"
+        android:textColor="@color/black"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:letterSpacing="0.15"
+        android:background="@color/amber"
+        android:clickable="true"
+        android:focusable="true"
+        android:layout_marginTop="4dp" />
+
+</LinearLayout>
