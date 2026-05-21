@@ -355,7 +355,7 @@ class MainActivity : AppCompatActivity() {
         // Search EditText with retro LED styling
         val searchField = EditText(this, null, 0, R.style.StationSearchEditText).apply {
             hint = getString(R.string.search_station_hint)
-            setTextColor(colors.primary)
+            setTextColor(Color.BLACK)
             setHintTextColor(colors.dim)
         }
         container.addView(searchField)
