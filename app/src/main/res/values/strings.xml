@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Metro Torrent</string>
+    <string name="app_name">ValenMetro</string>
     <string name="station_name">TORRENT</string>
     <string name="header_line">LÍNEA</string>
     <string name="header_destination">DESTINO</string>
@@ -9,6 +9,31 @@
     <string name="no_trains">No hay próximos trenes</string>
     <string name="last_update_prefix">Actualizado:</string>
     <string name="arriving">>>></string>
-    <string name="personal_message">APP creada por Javi</string>
+    <string name="personal_message">APP creada por Gosplan.dev</string>
     <string name="exit_button">SALIR</string>
+
+    <!-- Info screen -->
+    <string name="info_title">ACERCA DE</string>
+    <string name="info_app_name">VALENMETRO</string>
+    <string name="info_version"></string>
+    <string name="info_description">Esta app utiliza datos estáticos de Metrovalencia (líneas, estaciones y horarios programados). No incluye información en tiempo real, por lo que los tiempos mostrados son orientativos.\n\nFGV ha anunciado un nuevo sistema de información al viajero con datos en tiempo real previsto para 2028. Cuando esté disponible, la app podrá actualizarse para incorporarlo.</string>
+    <string name="info_developer">Desarrollado por: Gosplan.dev</string>
+    <string name="info_personal_message">APP creada por Gosplan.dev</string>
+    <string name="info_back_button">VOLVER</string>
+    <string name="info_button">ℹ</string>
+
+    <!-- Station selector search -->
+    <string name="search_station_hint">Buscar estación…</string>
+    <string name="station_selector_title">SELECCIONA ESTACIÓN</string>
+    <string name="station_selector_cancel">CANCELAR</string>
+    <string name="no_stations_found">Sin resultados</string>
+
+    <!-- No station selected -->
+    <string name="tap_to_select_station">TOCA PARA SELECCIONAR</string>
+    <string name="select_station_prompt">Selecciona una estación</string>
+
+    <!-- Theme selector -->
+    <string name="theme_button">Tema</string>
+    <string name="theme_selector_title">SELECCIONA TEMA</string>
+    <string name="theme_selector_cancel">CANCELAR</string>
 </resources>

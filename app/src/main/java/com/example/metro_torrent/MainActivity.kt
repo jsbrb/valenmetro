@@ -1,13 +1,20 @@
 package com.example.metro_torrent
 
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.View
 import android.view.WindowManager
 import android.view.animation.AnimationUtils
-
+import android.view.inputmethod.InputMethodManager
+import android.widget.ArrayAdapter
+import android.widget.EditText
+import android.widget.ImageButton
 import android.widget.LinearLayout
+import android.widget.ListView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -20,6 +27,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.text.Collator
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -33,11 +41,16 @@ import java.util.Locale
  * - Auto-refreshes every 15 seconds
  * - Works in both portrait and landscape
  * - All data parsed locally from bundled GTFS files
+ * - Switchable color themes (Ámbar, Verde, Azul)
  */
 class MainActivity : AppCompatActivity() {
 
     companion object {
-        private const val DEFAULT_STOP_ID = 17
+        private const val NO_STATION = -1
+        private const val DEFAULT_STOP_NAME = "Torrent"
+        private const val PREFS_NAME = "metro_torrent_prefs"
+        private const val PREF_STOP_ID = "selected_stop_id"
+        private const val PREF_STOP_NAME = "selected_stop_name"
         private const val REFRESH_INTERVAL_MS = 15_000L
         private const val MAX_TRAINS = 10
     }
@@ -48,8 +61,12 @@ class MainActivity : AppCompatActivity() {
     private var isDataLoaded = false
 
     // Station selection
-    private var currentStopId: Int = DEFAULT_STOP_ID
+    private var currentStopId: Int = NO_STATION
     private var stops: List<Stop> = emptyList()
+
+    // Theme — lateinit because getSharedPreferences requires Activity base context
+    // which is not available during construction (before attachBaseContext)
+    private lateinit var themeColors: ThemeManager.ThemeColors
 
     // Views
     private lateinit var clockDisplay: TextView
@@ -59,6 +76,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var lastUpdate: TextView
     private lateinit var personalMessage: TextView
     private lateinit var exitButton: TextView
+    private lateinit var infoButton: ImageButton
+    private lateinit var themeButton: ImageButton
+    private lateinit var topSeparator: View
+    private lateinit var headerRow: LinearLayout
+    private lateinit var headerSeparator: View
+    private lateinit var bottomSeparator: View
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -68,6 +91,14 @@ class MainActivity : AppCompatActivity() {
 
         setContentView(R.layout.activity_main)
 
+        // Load theme colors
+        themeColors = ThemeManager.getColors(this)
+
+        // Restore last selected station from SharedPreferences
+        val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+        currentStopId = prefs.getInt(PREF_STOP_ID, NO_STATION)
+        val savedStopName = prefs.getString(PREF_STOP_NAME, null)
+
         // Bind views
         clockDisplay = findViewById(R.id.clockDisplay)
         stationName = findViewById(R.id.stationName)
@@ -76,6 +107,19 @@ class MainActivity : AppCompatActivity() {
         lastUpdate = findViewById(R.id.lastUpdate)
         personalMessage = findViewById(R.id.personalMessage)
         exitButton = findViewById(R.id.exitButton)
+        infoButton = findViewById(R.id.infoButton)
+        themeButton = findViewById(R.id.themeButton)
+        topSeparator = findViewById(R.id.topSeparator)
+        headerRow = findViewById(R.id.headerRow)
+        headerSeparator = findViewById(R.id.headerSeparator)
+        bottomSeparator = findViewById(R.id.bottomSeparator)
+
+        // Set restored station name or prompt to select
+        stationName.text = if (currentStopId != NO_STATION && savedStopName != null) {
+            savedStopName.uppercase()
+        } else {
+            getString(R.string.tap_to_select_station)
+        }
 
         repository = TrainRepository(this)
 
@@ -84,6 +128,17 @@ class MainActivity : AppCompatActivity() {
 
         // Exit button: close the app completely
         exitButton.setOnClickListener { finishAffinity() }
+
+        // Info button: open info screen
+        infoButton.setOnClickListener {
+            startActivity(Intent(this, InfoActivity::class.java))
+        }
+
+        // Theme button: open theme selector
+        themeButton.setOnClickListener { showThemeSelector() }
+
+        // Apply theme colors to all views
+        applyTheme()
 
         // Start the clock immediately
         startClock()
@@ -97,16 +152,33 @@ class MainActivity : AppCompatActivity() {
             showLoading()
             withContext(Dispatchers.IO) {
                 repository.loadData()
-                stops = repository.getStops()
+                val spanishCollator = Collator.getInstance(Locale("es", "ES")).apply { strength = Collator.PRIMARY }
+                stops = repository.getStops().sortedWith(compareBy(spanishCollator) { it.name })
             }
             isDataLoaded = true
-            refreshTrainList()
-            startAutoRefresh()
+            if (currentStopId == NO_STATION) {
+                trainListContainer.removeAllViews()
+                statusMessage.visibility = View.VISIBLE
+                statusMessage.text = getString(R.string.select_station_prompt)
+                lastUpdate.text = ""
+                showStationSelector()
+            } else {
+                refreshTrainList()
+                startAutoRefresh()
+            }
         }
     }
 
     override fun onResume() {
         super.onResume()
+
+        // Reload theme in case it was changed and user navigated back
+        val newColors = ThemeManager.getColors(this)
+        if (newColors != themeColors) {
+            themeColors = newColors
+            applyTheme()
+        }
+
         startClock()
         if (isDataLoaded) {
             refreshTrainList()
@@ -120,10 +192,119 @@ class MainActivity : AppCompatActivity() {
         clockJob?.cancel()
     }
 
+    // ── Theme ──────────────────────────────────────────────────────────
+
+    private fun applyTheme() {
+        val colors = themeColors
+
+        // App title
+        findViewById<TextView>(R.id.appTitle)?.setTextColor(colors.primary)
+
+        // Text colors
+        clockDisplay.setTextColor(colors.primary)
+        stationName.setTextColor(colors.primary)
+        statusMessage.setTextColor(colors.primary)
+        personalMessage.setTextColor(colors.dim)
+        lastUpdate.setTextColor(colors.dim)
+
+        // Separator colors
+        topSeparator.setBackgroundColor(colors.primary)
+        topSeparator.alpha = 0.6f
+        headerSeparator.setBackgroundColor(colors.divider)
+        bottomSeparator.setBackgroundColor(colors.divider)
+
+        // Header row text (dim color for column headers)
+        for (i in 0 until headerRow.childCount) {
+            val child = headerRow.getChildAt(i)
+            if (child is TextView) {
+                child.setTextColor(colors.dim)
+            }
+        }
+
+        // Exit button: black text on theme-colored background
+        exitButton.setTextColor(Color.BLACK)
+        exitButton.setBackgroundColor(colors.buttonBg)
+
+        // Button icons: no tint — PNGs render with original colors
+
+        // Update existing train rows (if any are already rendered)
+        for (i in 0 until trainListContainer.childCount) {
+            val row = trainListContainer.getChildAt(i)
+            val destination = row.findViewById<TextView>(R.id.destination)
+            val minutes = row.findViewById<TextView>(R.id.minutes)
+            destination?.setTextColor(colors.primary)
+            minutes?.setTextColor(colors.primary)
+        }
+    }
+
+    private fun showThemeSelector() {
+        val currentTheme = ThemeManager.getCurrentTheme(this)
+        val colors = themeColors
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 16, 0, 0)
+        }
+
+        var dialog: AlertDialog? = null
+
+        ThemeManager.Theme.values().forEach { theme ->
+            val themeColors = ThemeManager.getColorsForTheme(theme)
+            val isSelected = theme == currentTheme
+            val label = if (isSelected) "\u25CF ${theme.displayName}" else "  ${theme.displayName}"
+
+            val optionView = TextView(this).apply {
+                text = label
+                setTextColor(themeColors.primary)
+                textSize = 20f
+                typeface = android.graphics.Typeface.MONOSPACE
+                letterSpacing = 0.1f
+                setPadding(32, 20, 32, 20)
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    ThemeManager.saveTheme(this@MainActivity, theme)
+                    this@MainActivity.themeColors = ThemeManager.getColors(this@MainActivity)
+                    applyTheme()
+                    refreshTrainList()
+                    dialog?.dismiss()
+                }
+            }
+            container.addView(optionView)
+        }
+
+        dialog = AlertDialog.Builder(this, R.style.StationSelectorDialog)
+            .setTitle(getString(R.string.theme_selector_title))
+            .setView(container)
+            .setNegativeButton(getString(R.string.theme_selector_cancel), null)
+            .create()
+
+        dialog.setOnShowListener {
+            // Apply current theme color to dialog chrome
+            val titleView = dialog.findViewById<TextView>(
+                resources.getIdentifier("alertTitle", "id", packageName)
+            )
+            titleView?.setTextColor(colors.primary)
+
+            val negativeButton = dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
+            negativeButton?.setTextColor(colors.primary)
+        }
+
+        dialog.show()
+    }
+
     // ── Data Loading ────────────────────────────────────────────────────
 
     private fun refreshTrainList() {
         if (!isDataLoaded) return
+
+        if (currentStopId == NO_STATION) {
+            trainListContainer.removeAllViews()
+            statusMessage.visibility = View.VISIBLE
+            statusMessage.text = getString(R.string.select_station_prompt)
+            lastUpdate.text = ""
+            return
+        }
 
         lifecycleScope.launch {
             val trains = withContext(Dispatchers.IO) {
@@ -148,20 +329,121 @@ class MainActivity : AppCompatActivity() {
     private fun showStationSelector() {
         if (stops.isEmpty()) return
 
-        val stationNames = stops.map { it.name.uppercase() }.toTypedArray()
-        val currentIndex = stops.indexOfFirst { it.id == currentStopId }.coerceAtLeast(0)
+        val colors = themeColors
+        val allStationNames = stops.map { it.name.uppercase() }
 
-        AlertDialog.Builder(this, R.style.StationSelectorDialog)
-            .setTitle("SELECCIONA ESTACIÓN")
-            .setSingleChoiceItems(stationNames, currentIndex) { dialog, which ->
-                val selected = stops[which]
+        // ── Custom adapter that styles each item with retro LED look ──
+        val filteredNames = ArrayList(allStationNames)
+        val adapter = object : ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, filteredNames) {
+            override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
+                val view = super.getView(position, convertView, parent)
+                val text = view as TextView
+                text.setTextColor(colors.primary)
+                text.textSize = 16f
+                text.typeface = android.graphics.Typeface.MONOSPACE
+                text.setPadding(24, 12, 24, 12)
+                return view
+            }
+        }
+
+        // ── Build custom dialog layout programmatically ──
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 16, 0, 0)
+        }
+
+        // Search EditText with retro LED styling
+        val searchField = EditText(this, null, 0, R.style.StationSearchEditText).apply {
+            hint = getString(R.string.search_station_hint)
+            setTextColor(colors.primary)
+            setHintTextColor(colors.dim)
+        }
+        container.addView(searchField)
+
+        // ListView for filtered stations
+        val listView = ListView(this).apply {
+            this.adapter = adapter
+            dividerHeight = 0
+        }
+        container.addView(
+            listView,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
+        )
+
+        // ── Build the dialog ──
+        val dialog = AlertDialog.Builder(this, R.style.StationSelectorDialog)
+            .setTitle(getString(R.string.station_selector_title))
+            .setView(container)
+            .setNegativeButton(getString(R.string.station_selector_cancel), null)
+            .create()
+
+        // Prevent dismissing when no station is selected yet
+        if (currentStopId == NO_STATION) {
+            dialog.setCancelable(false)
+            dialog.setCanceledOnTouchOutside(false)
+        }
+
+        // ── Filter logic: TextWatcher updates the adapter in real-time ──
+        searchField.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+
+            override fun afterTextChanged(s: Editable?) {
+                val query = s.toString().trim()
+                filteredNames.clear()
+                if (query.isEmpty()) {
+                    filteredNames.addAll(allStationNames)
+                } else {
+                    allStationNames.filterTo(filteredNames) {
+                        it.contains(query, ignoreCase = true)
+                    }
+                }
+                adapter.notifyDataSetChanged()
+            }
+        })
+
+        // ── Station click: select, save, and close ──
+        listView.setOnItemClickListener { _, _, position, _ ->
+            val selectedName = filteredNames[position]
+            val indexInAll = allStationNames.indexOf(selectedName)
+            if (indexInAll >= 0) {
+                val selected = stops[indexInAll]
                 currentStopId = selected.id
                 stationName.text = selected.name.uppercase()
+
+                // Persist selection so it survives app restart
+                getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                    .edit()
+                    .putInt(PREF_STOP_ID, selected.id)
+                    .putString(PREF_STOP_NAME, selected.name)
+                    .apply()
+
                 refreshTrainList()
-                dialog.dismiss()
             }
-            .setNegativeButton("CANCELAR", null)
-            .show()
+            dialog.dismiss()
+        }
+
+        // Auto-open keyboard when dialog appears
+        dialog.setOnShowListener {
+            searchField.requestFocus()
+            val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+            imm.showSoftInput(searchField, InputMethodManager.SHOW_IMPLICIT)
+
+            // Apply theme color to dialog chrome
+            val titleView = dialog.findViewById<TextView>(
+                resources.getIdentifier("alertTitle", "id", packageName)
+            )
+            titleView?.setTextColor(colors.primary)
+
+            val negativeButton = dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
+            negativeButton?.setTextColor(colors.primary)
+        }
+
+        dialog.show()
     }
 
     // ── Clock ──────────────────────────────────────────────────────────
@@ -226,10 +508,12 @@ class MainActivity : AppCompatActivity() {
         // Destination
         val destination = rowLayout.findViewById<TextView>(R.id.destination)
         destination.text = train.destination
+        destination.setTextColor(themeColors.primary)
 
         // Minutes remaining
         val minutes = rowLayout.findViewById<TextView>(R.id.minutes)
         minutes.text = formatMinutes(train.minutes)
+        minutes.setTextColor(themeColors.primary)
 
         return rowLayout
     }
@@ -242,7 +526,7 @@ class MainActivity : AppCompatActivity() {
         val color = try {
             Color.parseColor("#$hexColor")
         } catch (e: Exception) {
-            Color.parseColor("#FF8C00") // Fallback to amber
+            themeColors.primary // Fallback to current theme color
         }
 
         return GradientDrawable().apply {

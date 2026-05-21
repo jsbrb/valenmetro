@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/background"
+    android:padding="16dp"
+    android:gravity="center_horizontal">
+
+    <!-- Title -->
+    <TextView
+        android:id="@+id/infoTitle"
+        style="@style/LedText.Title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/info_title"
+        android:textSize="28sp"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="4dp" />
+
+    <!-- Decorative separator -->
+    <View
+        android:id="@+id/infoSeparator1"
+        android:layout_width="match_parent"
+        android:layout_height="2dp"
+        android:background="@color/amber"
+        android:alpha="0.6"
+        android:layout_marginBottom="12dp" />
+
+    <!-- App name -->
+    <TextView
+        android:id="@+id/infoAppName"
+        style="@style/LedText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/info_app_name"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        android:letterSpacing="0.15"
+        android:layout_marginBottom="4dp" />
+
+    <!-- Version -->
+    <TextView
+        android:id="@+id/infoVersion"
+        style="@style/LedText.Timestamp"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/info_version"
+        android:textSize="13sp"
+        android:layout_marginBottom="12dp" />
+
+    <!-- Description -->
+    <TextView
+        android:id="@+id/infoDescription"
+        style="@style/LedText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/info_description"
+        android:textSize="13sp"
+        android:gravity="center"
+        android:lineSpacingExtra="2dp"
+        android:layout_marginBottom="12dp" />
+
+    <!-- Separator -->
+    <View
+        android:id="@+id/infoSeparator2"
+        android:layout_width="120dp"
+        android:layout_height="1dp"
+        android:background="@color/divider_amber"
+        android:layout_marginBottom="12dp" />
+
+    <!-- Developer -->
+    <TextView
+        android:id="@+id/infoDeveloper"
+        style="@style/LedText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/info_developer"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        android:layout_marginBottom="6dp" />
+
+    <!-- Personal message -->
+    <TextView
+        android:id="@+id/infoPersonalMsg"
+        style="@style/LedText.PersonalMessage"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/info_personal_message"
+        android:textSize="14sp"
+        android:layout_marginBottom="16dp" />
+
+    <!-- Spacer to push button to bottom -->
+    <View
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <!-- Back button — same style as exit button (landscape version) -->
+    <TextView
+        android:id="@+id/backButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/info_back_button"
+        android:gravity="center"
+        android:minHeight="40dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
+        android:textColor="@color/black"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:letterSpacing="0.15"
+        android:background="@color/amber"
+        android:clickable="true"
+        android:focusable="true"
+        android:layout_marginBottom="4dp" />
+
+</LinearLayout>
