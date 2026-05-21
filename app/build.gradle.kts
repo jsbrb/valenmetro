@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.metro_torrent"
+    namespace = "com.gosplan.valenmetro"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.example.metro_torrent"
+        applicationId = "com.gosplan.valenmetro"
         minSdk = 26
         targetSdk = 34
         versionCode = 1

@@ -1,4 +1,4 @@
-package com.example.metro_torrent
+package com.gosplan.valenmetro
 
 import android.content.Intent
 import android.graphics.Color
@@ -19,9 +19,9 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
-import com.example.metro_torrent.data.TrainRepository
-import com.example.metro_torrent.model.NextTrain
-import com.example.metro_torrent.model.Stop
+import com.gosplan.valenmetro.data.TrainRepository
+import com.gosplan.valenmetro.model.NextTrain
+import com.gosplan.valenmetro.model.Stop
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay

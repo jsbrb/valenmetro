@@ -1,4 +1,4 @@
-package com.example.metro_torrent
+package com.gosplan.valenmetro
 
 import android.content.Context
 import android.graphics.Color

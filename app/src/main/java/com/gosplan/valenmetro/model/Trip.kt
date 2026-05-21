@@ -1,4 +1,4 @@
-package com.example.metro_torrent.model
+package com.gosplan.valenmetro.model
 
 data class Trip(
     val id: String,

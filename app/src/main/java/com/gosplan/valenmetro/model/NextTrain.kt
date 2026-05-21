@@ -1,4 +1,4 @@
-package com.example.metro_torrent.model
+package com.gosplan.valenmetro.model
 
 /**
  * UI model representing the next train to display on the LED panel.

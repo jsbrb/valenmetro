@@ -1,11 +1,11 @@
-package com.example.metro_torrent.parser
+package com.gosplan.valenmetro.parser
 
 import android.content.Context
-import com.example.metro_torrent.model.CalendarDate
-import com.example.metro_torrent.model.Route
-import com.example.metro_torrent.model.Stop
-import com.example.metro_torrent.model.StopTime
-import com.example.metro_torrent.model.Trip
+import com.gosplan.valenmetro.model.CalendarDate
+import com.gosplan.valenmetro.model.Route
+import com.gosplan.valenmetro.model.Stop
+import com.gosplan.valenmetro.model.StopTime
+import com.gosplan.valenmetro.model.Trip
 import java.io.BufferedReader
 import java.io.InputStreamReader
 /**

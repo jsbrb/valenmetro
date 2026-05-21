@@ -1,8 +1,8 @@
-package com.example.metro_torrent
+package com.gosplan.valenmetro
 
 import android.graphics.Color
 import android.os.Bundle
-import com.example.metro_torrent.BuildConfig
+import com.gosplan.valenmetro.BuildConfig
 import android.view.View
 import android.view.WindowManager
 import android.widget.TextView
