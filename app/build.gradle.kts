@@ -5,13 +5,13 @@ plugins {
 
 android {
     namespace = "com.gosplan.valenmetro"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.gosplan.valenmetro"
         minSdk = 26
-        targetSdk = 34
-        versionCode = 2
+        targetSdk = 35
+        versionCode = 4
         versionName = "2.0.0"
     }
 
