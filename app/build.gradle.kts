@@ -11,7 +11,7 @@ android {
         applicationId = "com.gosplan.valenmetro"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
+        versionCode = 7
         versionName = "2.0.0"
     }
 

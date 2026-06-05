@@ -9,6 +9,8 @@ import android.text.TextWatcher
 import android.view.View
 import android.view.WindowManager
 import android.view.animation.AnimationUtils
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import android.view.inputmethod.InputMethodManager
 import android.widget.ArrayAdapter
 import android.widget.EditText
@@ -90,6 +92,17 @@ class MainActivity : AppCompatActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         setContentView(R.layout.activity_main)
+
+        // Handle system bar insets for SDK 35 edge-to-edge enforcement.
+        // On Android 15+ the app draws behind the status and navigation bars,
+        // so we add their height as padding on the content frame.
+        ViewCompat.setOnApplyWindowInsetsListener(
+            window.decorView.findViewById(android.R.id.content)
+        ) { view, windowInsets ->
+            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(insets.left, insets.top, insets.right, insets.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
 
         // Load theme colors
         themeColors = ThemeManager.getColors(this)

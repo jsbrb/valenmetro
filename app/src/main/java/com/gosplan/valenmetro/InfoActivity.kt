@@ -7,6 +7,8 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 
 /**
  * Info / About screen. Displays app metadata in the same retro LED style.
@@ -22,6 +24,15 @@ class InfoActivity : AppCompatActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         setContentView(R.layout.activity_info)
+
+        // Handle system bar insets for SDK 35 edge-to-edge enforcement
+        ViewCompat.setOnApplyWindowInsetsListener(
+            window.decorView.findViewById(android.R.id.content)
+        ) { view, windowInsets ->
+            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(insets.left, insets.top, insets.right, insets.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
 
         // Apply current theme colors
         applyTheme()

@@ -9,7 +9,7 @@
     <string name="no_trains">No hay próximos trenes</string>
     <string name="last_update_prefix">Actualizado:</string>
     <string name="arriving">>>></string>
-    <string name="personal_message">APP creada por Gosplan.dev</string>
+    <string name="personal_message">APP creada por TheNorthCode</string>
     <string name="exit_button">SALIR</string>
 
     <!-- Info screen -->
@@ -17,8 +17,8 @@
     <string name="info_app_name">VALENMETRO</string>
     <string name="info_version"></string>
     <string name="info_description">Esta app utiliza datos estáticos de Metrovalencia (líneas, estaciones y horarios programados). No incluye información en tiempo real, por lo que los tiempos mostrados son orientativos.\n\nFGV ha anunciado un nuevo sistema de información al viajero con datos en tiempo real previsto para 2028. Cuando esté disponible, la app podrá actualizarse para incorporarlo.</string>
-    <string name="info_developer">Desarrollado por: Gosplan.dev</string>
-    <string name="info_personal_message">APP creada por Gosplan.dev</string>
+    <string name="info_developer">Desarrollado por: TheNorthCode</string>
+    <string name="info_personal_message">APP creada por TheNorthCode</string>
     <string name="info_back_button">VOLVER</string>
     <string name="info_button">ℹ</string>
 
