@@ -88,7 +88,10 @@
         android:layout_height="wrap_content"
         android:text="@string/info_personal_message"
         android:textSize="16sp"
-        android:layout_marginBottom="32dp" />
+        android:layout_marginBottom="32dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:cursorVisible="false" />
 
     <!-- Spacer to push button to bottom -->
     <View

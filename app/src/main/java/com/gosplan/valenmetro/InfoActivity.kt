@@ -1,6 +1,8 @@
 package com.gosplan.valenmetro
 
+import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
 import com.gosplan.valenmetro.BuildConfig
 import android.view.View
@@ -72,8 +74,15 @@ class InfoActivity : AppCompatActivity() {
         // Developer
         findViewById<TextView>(R.id.infoDeveloper)?.setTextColor(colors.primary)
 
-        // Personal message (dim)
-        findViewById<TextView>(R.id.infoPersonalMsg)?.setTextColor(colors.dim)
+        // Personal message (dim) — clickable link to the developer's website
+        findViewById<TextView>(R.id.infoPersonalMsg)?.let { msg ->
+            msg.setTextColor(colors.dim)
+            msg.paint.isUnderlineText = true
+            msg.setOnClickListener {
+                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.thenorthcode.es/"))
+                startActivity(intent)
+            }
+        }
 
         // Back button: black text on theme-colored background
         val backButton = findViewById<TextView>(R.id.backButton)
