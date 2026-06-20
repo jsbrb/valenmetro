@@ -11,11 +11,15 @@
     <color name="black">#000000</color>
     <color name="divider_amber">#4DFF8C00</color>
 
-    <!-- Metro line colors from GTFS data -->
-    <color name="line_1_yellow">#FEC601</color>
-    <color name="line_2_red">#CE142B</color>
-    <color name="line_3_red">#DD052C</color>
-    <color name="line_5_purple">#8884BF</color>
-    <color name="line_7_cyan">#82CEE6</color>
-    <color name="line_9_green">#B7DD79</color>
+    <!-- Metro line colors from GTFS data (official FGV colors) -->
+    <color name="line_1">#E3AD43</color>
+    <color name="line_2">#D2438C</color>
+    <color name="line_3">#C31F3D</color>
+    <color name="line_4">#054F8C</color>
+    <color name="line_5">#008D62</color>
+    <color name="line_6">#8466A9</color>
+    <color name="line_7">#DA852C</color>
+    <color name="line_8">#39B4C9</color>
+    <color name="line_9">#A47852</color>
+    <color name="line_10">#1B3967</color>
 </resources>
