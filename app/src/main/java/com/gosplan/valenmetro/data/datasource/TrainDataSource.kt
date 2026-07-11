@@ -37,4 +37,16 @@ interface TrainDataSource {
      * into memory. [RemoteMetroApiDataSource] has no preload step.
      */
     suspend fun loadData() {}
+
+    /**
+     * Returns the set of line codes serving the given stop.
+     *
+     * Used by the UI layer to classify incidencias into per-stop vs. hidden.
+     * Returns an empty set by default — only [LocalGtfsDataSource] can resolve
+     * this from GTFS route data.
+     *
+     * @param stopId GTFS stop_id.
+     * @return Line codes as strings (e.g. `setOf("1", "3", "7")`).
+     */
+    suspend fun getLinesForStop(stopId: Int): Set<String> = emptySet()
 }

@@ -46,6 +46,14 @@ class TrainRepository(
     suspend fun getStops(): List<Stop> = local.getStops()
 
     /**
+     * Returns the set of line codes serving the given stop.
+     *
+     * Delegates to the local source — only GTFS has route-line metadata.
+     * Used by the UI for per-stop incidencia classification.
+     */
+    suspend fun getLinesForStop(stopId: Int): Set<String> = local.getLinesForStop(stopId)
+
+    /**
      * Returns the next trains for the given stop using an online-first
      * fallback strategy.
      *

@@ -55,6 +55,34 @@ class LocalGtfsDataSource(private val context: Context) : TrainDataSource {
     override suspend fun getStops(): List<Stop> = stops
 
     /**
+     * Returns the set of line codes (route short names) serving the given stop.
+     *
+     * Scans stop_times.txt for the given stop, resolves each trip to its route,
+     * and collects unique route short names. This enables per-stop incidencia
+     * classification — only incidents affecting lines that actually serve this
+     * station are shown in the per-stop section.
+     *
+     * @param stopId GTFS stop_id.
+     * @return Line codes as strings (e.g. `setOf("1", "3", "7")`), or empty set
+     *         if data is not loaded or no trips serve this stop.
+     */
+    override suspend fun getLinesForStop(stopId: Int): Set<String> {
+        if (!isLoaded) return emptySet()
+
+        val stopTimes = GtfsParser.parseStopTimesForStops(
+            context,
+            setOf(stopId),
+            trips.keys // all trips — we want every line serving this stop, not just active ones
+        )
+
+        return stopTimes.mapNotNull { st ->
+            val trip = trips[st.tripId]
+            val route = trip?.let { routes[it.routeId] }
+            route?.shortName
+        }.toSet()
+    }
+
+    /**
      * Returns the next scheduled trains from the bundled GTFS feed.
      *
      * @param stopId GTFS stop_id (e.g. 17 for Torrent, 107 for Torrent Avinguda).
