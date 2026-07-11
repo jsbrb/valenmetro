@@ -101,3 +101,52 @@ fun AiClassificationDto.toAiClassification(): AiClassification = AiClassificatio
     severityText = severityText,
     keywords = keywords
 )
+
+// ──────────────────────────────────────────────────────────────────────────
+// Incidencias Parse (fallback) → Incidencia
+// ──────────────────────────────────────────────────────────────────────────
+
+/**
+ * Converts an [IncidenciaParseDto] (fallback endpoint format) into a domain
+ * [Incidencia].
+ *
+ * The parse endpoint provides localized titles and descriptions rather than
+ * the structured boolean flags of the v2 endpoint. The mapping extracts what
+ * it can:
+ * - [active][Incidencia.active] defaults to true (the endpoint only returns
+ *   active incidents).
+ * - [stopped][Incidencia.stopped] and [delayed][Incidencia.delayed] default to
+ *   false — the parse format does not distinguish these states.
+ * - [affectedLines][Incidencia.affectedLines] uses [lineaFgv][IncidenciaParseDto.lineaFgv]
+ *   if present.
+ * - [text][Incidencia.text] combines the Spanish title and description.
+ */
+fun IncidenciaParseDto.toIncidencia(): Incidencia {
+    val esContent = langs?.es
+    val combinedText = listOfNotNull(esContent?.titulo, esContent?.descripcion)
+        .filter { it.isNotBlank() }
+        .joinToString(": ")
+
+    return Incidencia(
+        active = true,
+        stopped = false,
+        delayed = false,
+        affectedLines = listOfNotNull(lineaFgv),
+        incidentTypes = emptyList(),
+        text = combinedText,
+        sources = emptyList(),
+        startTimestamp = null
+    )
+}
+
+/**
+ * Converts a list of [IncidenciaParseDto] into domain [Incidencia]s, preserving order.
+ */
+fun List<IncidenciaParseDto>.toIncidenciasFromParse(): List<Incidencia> =
+    map { it.toIncidencia() }
+
+/**
+ * Convenience: extracts all incidents from the parse response as domain [Incidencia]s.
+ */
+fun IncidenciasParseResponseDto.toIncidencias(): List<Incidencia> =
+    incidenciasAlexbadi.toIncidenciasFromParse()

@@ -1,5 +1,7 @@
 package com.gosplan.valenmetro.model
 
+import kotlinx.serialization.Serializable
+
 /**
  * Domain model for a service disruption (incidencia).
  *
@@ -31,6 +33,7 @@ package com.gosplan.valenmetro.model
  * @property aiClassification Kept nullable for forward compatibility. NEVER used
  *                            in business logic — always null in production today.
  */
+@Serializable
 data class Incidencia(
     val active: Boolean,
     val stopped: Boolean,
@@ -52,6 +55,7 @@ data class Incidencia(
  * any field here — see [classifyIncidencia] for the revised classification
  * that relies on `stopped` / `affectedLines` instead.
  */
+@Serializable
 data class AiClassification(
     val isIncident: Boolean? = null,
     val severity: Int? = null,
