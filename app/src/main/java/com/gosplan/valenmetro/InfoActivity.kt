@@ -2,6 +2,7 @@ package com.gosplan.valenmetro
 
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
 import com.gosplan.valenmetro.BuildConfig
@@ -9,8 +10,10 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.NestedScrollView
 
 /**
  * Info / About screen. Displays app metadata in the same retro LED style.
@@ -38,6 +41,10 @@ class InfoActivity : AppCompatActivity() {
 
         // Apply current theme colors
         applyTheme()
+
+        // Scrollable content: fade indicator that signals "more below" and hides at the bottom.
+        // Must run after applyTheme() so it reads the actual background used by the layout.
+        setupScrollFade()
 
         // Back button: close this activity and return to main
         val backButton = findViewById<TextView>(R.id.backButton)
@@ -88,5 +95,40 @@ class InfoActivity : AppCompatActivity() {
         val backButton = findViewById<TextView>(R.id.backButton)
         backButton?.setTextColor(Color.BLACK)
         backButton?.setBackgroundColor(colors.buttonBg)
+    }
+
+    /**
+     * Builds the bottom fade gradient from the actual background color used by the
+     * layout, then toggles its visibility based on whether content can still scroll down.
+     *
+     * The background is the static @color/background resource (themes only change the
+     * accent/LED colors, never the background), so we read it from the resource to stay
+     * in sync with whatever the root layout renders.
+     */
+    private fun setupScrollFade() {
+        val nestedScrollView = findViewById<NestedScrollView>(R.id.infoScrollView) ?: return
+        val scrollFadeIndicator = findViewById<View>(R.id.scrollFadeIndicator) ?: return
+
+        val bgColor = ContextCompat.getColor(this, R.color.background)
+
+        val gradient = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(
+                Color.argb(0, Color.red(bgColor), Color.green(bgColor), Color.blue(bgColor)),
+                bgColor
+            )
+        )
+        scrollFadeIndicator.background = gradient
+
+        // canScrollVertically(1) == true means "can scroll down" (more content below).
+        nestedScrollView.post {
+            scrollFadeIndicator.visibility =
+                if (nestedScrollView.canScrollVertically(1)) View.VISIBLE else View.GONE
+        }
+
+        nestedScrollView.setOnScrollChangeListener { v, _, _, _, _ ->
+            scrollFadeIndicator.visibility =
+                if (v.canScrollVertically(1)) View.VISIBLE else View.GONE
+        }
     }
 }
