@@ -4,10 +4,18 @@ import java.io.FileInputStream
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 val keystoreProperties = Properties().apply {
     val file = rootProject.file("keystore.properties")
+    if (file.exists()) {
+        load(FileInputStream(file))
+    }
+}
+
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
     if (file.exists()) {
         load(FileInputStream(file))
     }
@@ -32,6 +40,20 @@ android {
         targetSdk = 35
         versionCode = 9
         versionName = "2.0.0"
+
+        // MetroAPI integration configuration
+        // ENABLE_METROAPI: master feature flag (false = pure offline GTFS, zero behavior change)
+        buildConfigField("boolean", "ENABLE_METROAPI", "false")
+        buildConfigField(
+            "String",
+            "METROAPI_KEY",
+            "\"${localProperties.getProperty("metroapi.key", "")}\""
+        )
+        buildConfigField(
+            "String",
+            "METROAPI_BASE_URL",
+            "\"https://metroapi.alexbadi.es\""
+        )
     }
 
     buildTypes {
@@ -57,6 +79,12 @@ android {
     buildFeatures {
         buildConfig = true
     }
+
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
 }
 
 dependencies {
@@ -66,4 +94,20 @@ dependencies {
     implementation("androidx.constraintlayout:constraintlayout:2.1.4")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.7.0")
+
+    // Networking — Ktor 2.3.x (coroutine-native HTTP client)
+    implementation("io.ktor:ktor-client-core:2.3.13")
+    implementation("io.ktor:ktor-client-okhttp:2.3.13")
+    implementation("io.ktor:ktor-client-content-negotiation:2.3.13")
+    implementation("io.ktor:ktor-serialization-kotlinx-json:2.3.13")
+
+    // Serialization runtime
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")
+
+    // Unit testing
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("io.mockk:mockk:1.13.10")
+    testImplementation("com.google.truth:truth:1.4.2")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3")
+    testImplementation("org.robolectric:robolectric:4.11.1")
 }
