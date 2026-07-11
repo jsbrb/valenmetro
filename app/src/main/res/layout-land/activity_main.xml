@@ -79,6 +79,15 @@
         android:focusable="true"
         android:background="?attr/selectableItemBackground" />
 
+    <!-- Per-stop incidencias (hidden when no relevant incidents) -->
+    <LinearLayout
+        android:id="@+id/stopIncidencia"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone"
+        android:layout_marginBottom="4dp" />
+
     <!-- Decorative separator -->
     <View
         android:id="@+id/topSeparator"
@@ -87,6 +96,26 @@
         android:background="@color/amber"
         android:alpha="0.6"
         android:layout_marginBottom="8dp" />
+
+    <!-- Global incidencias banner (hidden when no active global incidents) -->
+    <LinearLayout
+        android:id="@+id/incidenciasBanner"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone"
+        android:layout_marginBottom="4dp" />
+
+    <!-- Provenance indicator badge (EN VIVO / PROGRAMADO) -->
+    <TextView
+        android:id="@+id/provenanceIndicator"
+        style="@style/LedText.Provenance"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="end"
+        android:text=""
+        android:visibility="gone"
+        android:layout_marginBottom="2dp" />
 
     <!-- Column Headers -->
     <LinearLayout
