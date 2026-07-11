@@ -28,4 +28,13 @@ interface TrainDataSource {
      * @return [TrainResult] variant — never null.
      */
     suspend fun getNextTrains(stopId: Int, limit: Int = 10): TrainResult
+
+    /**
+     * Preloads any data required before [getStops] / [getNextTrains] can serve
+     * requests. Default no-op — sources with nothing to preload need not override.
+     *
+     * [LocalGtfsDataSource] overrides this to load GTFS routes/trips/calendar/stops
+     * into memory. [RemoteMetroApiDataSource] has no preload step.
+     */
+    suspend fun loadData() {}
 }

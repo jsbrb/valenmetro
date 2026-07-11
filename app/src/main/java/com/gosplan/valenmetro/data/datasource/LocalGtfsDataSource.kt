@@ -1,0 +1,139 @@
+package com.gosplan.valenmetro.data.datasource
+
+import android.content.Context
+import com.gosplan.valenmetro.model.CalendarDate
+import com.gosplan.valenmetro.model.Route
+import com.gosplan.valenmetro.model.Stop
+import com.gosplan.valenmetro.model.Train
+import com.gosplan.valenmetro.model.TrainResult
+import com.gosplan.valenmetro.model.Trip
+import com.gosplan.valenmetro.parser.GtfsParser
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+
+/**
+ * Local data source wrapping the existing offline GTFS parser.
+ *
+ * Implements [TrainDataSource] by delegating to the stateless [GtfsParser] object.
+ * The parser itself is NOT modified — this class is the injectable seam that
+ * adapts GTFS data to the [TrainResult.Scheduled] contract.
+ *
+ * GTFS state (routes, trips, calendar dates, stops) is loaded once via [loadData]
+ * and held in memory. Stop times are streamed per query (~262K lines, too large
+ * to cache).
+ *
+ * @param context Android context used to access bundled assets/gtfs/ files.
+ */
+class LocalGtfsDataSource(private val context: Context) : TrainDataSource {
+
+    private var routes: Map<String, Route> = emptyMap()
+    private var trips: Map<String, Trip> = emptyMap()
+    private var calendarDates: List<CalendarDate> = emptyList()
+    private var stops: List<Stop> = emptyList()
+    private var isLoaded = false
+
+    /**
+     * Preloads routes, trips, calendar dates, and stops into memory.
+     *
+     * Must be called before [getStops] or [getNextTrains]. Stop times are NOT
+     * loaded here — they are streamed per query via
+     * [GtfsParser.parseStopTimesForStops].
+     */
+    override suspend fun loadData() {
+        routes = GtfsParser.parseRoutes(context)
+        trips = GtfsParser.parseTrips(context)
+        calendarDates = GtfsParser.parseCalendarDates(context)
+        stops = GtfsParser.parseStops(context)
+        isLoaded = true
+    }
+
+    /**
+     * Returns all stops from the GTFS feed, sorted alphabetically by name.
+     *
+     * Returns an empty list if [loadData] has not been called.
+     */
+    override suspend fun getStops(): List<Stop> = stops
+
+    /**
+     * Returns the next scheduled trains from the bundled GTFS feed.
+     *
+     * @param stopId GTFS stop_id (e.g. 17 for Torrent, 107 for Torrent Avinguda).
+     * @param limit  Maximum number of trains to return.
+     * @return [TrainResult.Scheduled] with predictions sorted by arrival time,
+     *         or [TrainResult.Error] if data is not loaded, no service runs today,
+     *         or no future trains are found.
+     */
+    override suspend fun getNextTrains(stopId: Int, limit: Int): TrainResult {
+        if (!isLoaded) {
+            return TrainResult.Error("GTFS data not loaded")
+        }
+
+        val today = LocalDate.now()
+        val todayStr = today.format(DateTimeFormatter.ofPattern("yyyyMMdd"))
+        val nowSeconds = currentSecondsSinceMidnight()
+
+        // Step 1: Get active service_ids for today
+        val activeServiceIds = calendarDates
+            .filter { it.date == todayStr && it.exceptionType == 1 }
+            .map { it.serviceId }
+            .toSet()
+
+        if (activeServiceIds.isEmpty()) {
+            return TrainResult.Error("No active service for $todayStr")
+        }
+
+        // Step 2: Get active trip_ids for those services
+        val activeTrips = trips.values.filter { it.serviceId in activeServiceIds }
+        val activeTripIds = activeTrips.map { it.id }.toSet()
+
+        if (activeTripIds.isEmpty()) {
+            return TrainResult.Error("No active trips for $todayStr")
+        }
+
+        // Step 3: Stream stop_times for our stop and active trips
+        val stopTimes = GtfsParser.parseStopTimesForStops(
+            context,
+            setOf(stopId),
+            activeTripIds
+        )
+
+        // Step 4: Build Train list, filter future, sort, limit
+        val trains = stopTimes
+            .mapNotNull { st ->
+                val trip = trips[st.tripId] ?: return@mapNotNull null
+                val route = routes[trip.routeId] ?: return@mapNotNull null
+
+                val minutesRemaining = ((st.arrivalSeconds - nowSeconds) / 60)
+
+                // Only future trains (allow trains arriving now)
+                if (minutesRemaining < 0) return@mapNotNull null
+
+                Train(
+                    line = route.shortName,
+                    destination = trip.headsign,
+                    minutes = minutesRemaining,
+                    arrivalTime = GtfsParser.formatSecondsToTime(st.arrivalSeconds),
+                    routeColor = route.color,
+                    trainId = null
+                )
+            }
+            .sortedWith(compareBy({ it.minutes }, { it.arrivalTime }))
+            .take(limit)
+
+        return if (trains.isEmpty()) {
+            TrainResult.Error("No scheduled trains for stop $stopId")
+        } else {
+            TrainResult.Scheduled(trains)
+        }
+    }
+
+    /**
+     * Returns current time as seconds since midnight.
+     */
+    private fun currentSecondsSinceMidnight(): Int {
+        val now = java.util.Calendar.getInstance()
+        return now.get(java.util.Calendar.HOUR_OF_DAY) * 3600 +
+                now.get(java.util.Calendar.MINUTE) * 60 +
+                now.get(java.util.Calendar.SECOND)
+    }
+}
