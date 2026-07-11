@@ -51,7 +51,7 @@ object AppContainer {
      *
      * Thread-safe double-checked locking — the client is created once per process.
      */
-    private fun getMetroApi(context: Context): MetroApi? {
+    private fun getMetroApi(): MetroApi? {
         if (!BuildConfig.ENABLE_METROAPI) return null
 
         metroApi?.let { return it }
@@ -72,7 +72,7 @@ object AppContainer {
     fun createTrainRepository(context: Context): TrainRepository {
         val appContext = context.applicationContext
         val local = LocalGtfsDataSource(appContext)
-        val api = getMetroApi(appContext)
+        val api = getMetroApi()
         val remote = api?.let { RemoteMetroApiDataSource(it) }
         return TrainRepository(remote, local)
     }
@@ -84,7 +84,7 @@ object AppContainer {
      */
     fun createIncidenciasRepository(context: Context): IncidenciasRepository? {
         val appContext = context.applicationContext
-        val api = getMetroApi(appContext) ?: return null
+        val api = getMetroApi() ?: return null
         val prefs = appContext.getSharedPreferences(INCIDENCIAS_PREFS, Context.MODE_PRIVATE)
         val cache = IncidenciasCache(prefs)
         return IncidenciasRepository(api, cache)

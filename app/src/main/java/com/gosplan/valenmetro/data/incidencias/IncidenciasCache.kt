@@ -2,6 +2,7 @@ package com.gosplan.valenmetro.data.incidencias
 
 import android.content.SharedPreferences
 import com.gosplan.valenmetro.model.Incidencia
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
@@ -45,6 +46,7 @@ class IncidenciasCache(
         private const val TTL_120_SECONDS = 120_000L
     }
 
+    @OptIn(ExperimentalSerializationApi::class)
     private val json = Json {
         ignoreUnknownKeys = true
         isLenient = true

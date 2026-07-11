@@ -7,7 +7,6 @@ import com.gosplan.valenmetro.network.dto.IncidenciasV2ResponseDto
 import com.gosplan.valenmetro.network.dto.PrevisionResponseDto
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
-import io.ktor.client.call.bodyAsText
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.request.get
 import io.ktor.http.isSuccess
@@ -106,7 +105,7 @@ class MetroApi(
         return try {
             val response = client.get("$baseUrl$path")
             if (!response.status.isSuccess()) {
-                throw MetroApiError.HttpError(path, response.status.value, response.bodyAsText())
+                throw MetroApiError.HttpError(path, response.status.value, response.body<String>())
             }
             response.body<T>()
         } catch (e: MetroApiError) {

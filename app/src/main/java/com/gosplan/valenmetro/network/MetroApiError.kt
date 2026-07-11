@@ -27,10 +27,10 @@ sealed class MetroApiError(message: String) : Exception(message) {
      * No network connectivity or unable to resolve the server host.
      *
      * @property path The API path that was attempted.
-     * @property cause The underlying network exception.
+     * @property original The underlying network exception.
      */
-    data class NoConnectivity(val path: String, val cause: Throwable) :
-        MetroApiError("No connectivity: $path — ${cause.message}")
+    data class NoConnectivity(val path: String, val original: Throwable) :
+        MetroApiError("No connectivity: $path — ${original.message}")
 
     /**
      * The server returned an HTTP status code >= 400.
@@ -46,17 +46,17 @@ sealed class MetroApiError(message: String) : Exception(message) {
      * The response body could not be deserialized into the expected DTO.
      *
      * @property path  The API path that returned unparseable data.
-     * @property cause The underlying serialization exception.
+     * @property original The underlying serialization exception.
      */
-    data class ParseError(val path: String, val cause: Throwable) :
-        MetroApiError("Parse error on $path — ${cause.message}")
+    data class ParseError(val path: String, val original: Throwable) :
+        MetroApiError("Parse error on $path — ${original.message}")
 
     /**
      * Any other unexpected transport error not covered by the variants above.
      *
      * @property path  The API path that was attempted.
-     * @property cause The underlying exception.
+     * @property original The underlying exception.
      */
-    data class Unknown(val path: String, val cause: Throwable) :
-        MetroApiError("Unknown error on $path — ${cause.message}")
+    data class Unknown(val path: String, val original: Throwable) :
+        MetroApiError("Unknown error on $path — ${original.message}")
 }

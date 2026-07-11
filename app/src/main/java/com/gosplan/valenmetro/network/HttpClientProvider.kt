@@ -15,6 +15,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 
 /**
@@ -54,6 +55,7 @@ private const val USER_AGENT = "metroapi-integration/0.1 (Android; contact=dev@t
  *         lifecycle (closing when the app shuts down — typically never for a
  *         process-scoped singleton).
  */
+@OptIn(ExperimentalSerializationApi::class)
 fun createMetroApiClient(): HttpClient = HttpClient(OkHttp) {
 
     install(ContentNegotiation) {
@@ -73,7 +75,11 @@ fun createMetroApiClient(): HttpClient = HttpClient(OkHttp) {
 
     install(Logging) {
         level = if (BuildConfig.DEBUG) LogLevel.HEADERS else LogLevel.NONE
-        logger = Logger.DEFAULT
+        logger = object : Logger {
+            override fun log(message: String) {
+                android.util.Log.d("MetroApi", message)
+            }
+        }
     }
 
     install(DefaultRequest) {

@@ -22,8 +22,12 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.gosplan.valenmetro.data.TrainRepository
-import com.gosplan.valenmetro.model.NextTrain
+import com.gosplan.valenmetro.data.incidencias.IncidenciasDisplay
+import com.gosplan.valenmetro.data.incidencias.IncidenciasRepository
+import com.gosplan.valenmetro.model.Incidencia
 import com.gosplan.valenmetro.model.Stop
+import com.gosplan.valenmetro.model.Train
+import com.gosplan.valenmetro.model.TrainResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -35,36 +39,67 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Main (and only) activity. Displays upcoming metro trains at Torrent station
- * in a retro LED panel style.
+ * Main activity. Displays upcoming metro trains at the selected station
+ * in a retro LED panel style, with real-time data from MetroAPI when available.
  *
  * Key features:
  * - Keeps screen on while active (like a real station display)
- * - Auto-refreshes every 15 seconds
+ * - Online-first with GTFS fallback — provenance badge shows data source
+ * - Previsions auto-refresh every 75 seconds
+ * - Incidencias auto-refresh every 120 seconds
+ * - Global incidencias banner + per-stop incidencia section (zero noise when empty)
  * - Works in both portrait and landscape
- * - All data parsed locally from bundled GTFS files
  * - Switchable color themes (Ámbar, Verde, Azul)
  */
 class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val NO_STATION = -1
-        private const val DEFAULT_STOP_NAME = "Torrent"
         private const val PREFS_NAME = "metro_torrent_prefs"
         private const val PREF_STOP_ID = "selected_stop_id"
         private const val PREF_STOP_NAME = "selected_stop_name"
-        private const val REFRESH_INTERVAL_MS = 15_000L
+
+        /** Previsions refresh interval (spec: 60–90s window, 75s = midpoint). */
+        private const val PREVISIONS_REFRESH_MS = 75_000L
+
+        /** Incidencias refresh interval (spec: 120s, matches cache TTL). */
+        private const val INCIDENCIAS_REFRESH_MS = 120_000L
+
         private const val MAX_TRAINS = 10
+
+        /**
+         * Static line → hex-color map for resolving badge colors on real-time
+         * trains, which carry no route color from the API.
+         * Mirrors GTFS routes.txt official FGV colors.
+         */
+        private val LINE_COLORS = mapOf(
+            "1" to "E3AD43",
+            "2" to "D2438C",
+            "3" to "C31F3D",
+            "4" to "054F8C",
+            "5" to "008D62",
+            "6" to "8466A9",
+            "7" to "DA852C",
+            "8" to "39B4C9",
+            "9" to "A47852",
+            "10" to "1B3967"
+        )
     }
 
     private lateinit var repository: TrainRepository
+    private var incidenciasRepository: IncidenciasRepository? = null
+
     private var refreshJob: Job? = null
+    private var incidenciasJob: Job? = null
     private var clockJob: Job? = null
     private var isDataLoaded = false
 
     // Station selection
     private var currentStopId: Int = NO_STATION
     private var stops: List<Stop> = emptyList()
+
+    /** Line codes serving the current stop — used for incidencias classification. */
+    private var activeStopLines: Set<String> = emptySet()
 
     // Theme — lateinit because getSharedPreferences requires Activity base context
     // which is not available during construction (before attachBaseContext)
@@ -84,6 +119,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var headerRow: LinearLayout
     private lateinit var headerSeparator: View
     private lateinit var bottomSeparator: View
+
+    // MetroAPI integration views
+    private lateinit var provenanceIndicator: TextView
+    private lateinit var incidenciasBanner: LinearLayout
+    private lateinit var stopIncidencia: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -127,6 +167,11 @@ class MainActivity : AppCompatActivity() {
         headerSeparator = findViewById(R.id.headerSeparator)
         bottomSeparator = findViewById(R.id.bottomSeparator)
 
+        // Bind MetroAPI integration views
+        provenanceIndicator = findViewById(R.id.provenanceIndicator)
+        incidenciasBanner = findViewById(R.id.incidenciasBanner)
+        stopIncidencia = findViewById(R.id.stopIncidencia)
+
         // Set restored station name or prompt to select
         stationName.text = if (currentStopId != NO_STATION && savedStopName != null) {
             savedStopName.uppercase()
@@ -134,7 +179,11 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.tap_to_select_station)
         }
 
-        repository = TrainRepository(this)
+        // Wire repositories via manual DI container.
+        // When ENABLE_METROAPI is false, remote=null and incidenciasRepository=null —
+        // the app behaves identically to the pre-integration offline version.
+        repository = AppContainer.createTrainRepository(this)
+        incidenciasRepository = AppContainer.createIncidenciasRepository(this)
 
         // Station selector: tapping the station name opens a dropdown
         stationName.setOnClickListener { showStationSelector() }
@@ -167,6 +216,11 @@ class MainActivity : AppCompatActivity() {
                 repository.loadData()
                 val spanishCollator = Collator.getInstance(Locale("es", "ES")).apply { strength = Collator.PRIMARY }
                 stops = repository.getStops().sortedWith(compareBy(spanishCollator) { it.name })
+
+                // Pre-compute which lines serve the saved stop for incidencias classification
+                if (currentStopId != NO_STATION) {
+                    activeStopLines = repository.getLinesForStop(currentStopId)
+                }
             }
             isDataLoaded = true
             if (currentStopId == NO_STATION) {
@@ -202,6 +256,7 @@ class MainActivity : AppCompatActivity() {
     override fun onPause() {
         super.onPause()
         refreshJob?.cancel()
+        incidenciasJob?.cancel()
         clockJob?.cancel()
     }
 
@@ -248,6 +303,9 @@ class MainActivity : AppCompatActivity() {
             destination?.setTextColor(colors.primary)
             minutes?.setTextColor(colors.primary)
         }
+
+        // Incidencias views: red text is always red (not theme-dependent),
+        // but the provenance badge color is set per-result in updateUI.
     }
 
     private fun showThemeSelector() {
@@ -316,14 +374,15 @@ class MainActivity : AppCompatActivity() {
             statusMessage.visibility = View.VISIBLE
             statusMessage.text = getString(R.string.select_station_prompt)
             lastUpdate.text = ""
+            provenanceIndicator.visibility = View.GONE
             return
         }
 
         lifecycleScope.launch {
-            val trains = withContext(Dispatchers.IO) {
+            val result = withContext(Dispatchers.IO) {
                 repository.getNextTrains(currentStopId, MAX_TRAINS)
             }
-            updateUI(trains)
+            updateUI(result)
         }
     }
 
@@ -331,10 +390,46 @@ class MainActivity : AppCompatActivity() {
         refreshJob?.cancel()
         refreshJob = lifecycleScope.launch {
             while (true) {
-                delay(REFRESH_INTERVAL_MS)
+                delay(PREVISIONS_REFRESH_MS)
                 refreshTrainList()
             }
         }
+
+        // Start incidencias refresh alongside previsions
+        startIncidenciasRefresh()
+    }
+
+    /**
+     * Starts the incidencias refresh loop (120s interval).
+     *
+     * No-ops when [incidenciasRepository] is null (feature flag off).
+     * Performs an immediate first fetch, then loops.
+     */
+    private fun startIncidenciasRefresh() {
+        val repo = incidenciasRepository ?: return
+
+        incidenciasJob?.cancel()
+        incidenciasJob = lifecycleScope.launch {
+            // Immediate first fetch
+            doIncidenciasRefresh(repo)
+            while (true) {
+                delay(INCIDENCIAS_REFRESH_MS)
+                doIncidenciasRefresh(repo)
+            }
+        }
+    }
+
+    /**
+     * Fetches classified incidencias and renders them.
+     *
+     * getIncidencias handles all internal errors (returns EMPTY on failure),
+     * so this method never throws.
+     */
+    private suspend fun doIncidenciasRefresh(repo: IncidenciasRepository) {
+        val display = withContext(Dispatchers.IO) {
+            repo.getIncidencias(activeStopLines)
+        }
+        renderIncidencias(display)
     }
 
     // ── Station Selector ──────────────────────────────────────────────
@@ -419,7 +514,7 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        // ── Station click: select, save, and close ──
+        // ── Station click: select, save, compute lines, and close ──
         listView.setOnItemClickListener { _, _, position, _ ->
             val selectedName = filteredNames[position]
             val indexInAll = allStationNames.indexOf(selectedName)
@@ -435,7 +530,18 @@ class MainActivity : AppCompatActivity() {
                     .putString(PREF_STOP_NAME, selected.name)
                     .apply()
 
-                refreshTrainList()
+                // Recompute which lines serve this stop for incidencias classification,
+                // then refresh both previsions and incidencias
+                lifecycleScope.launch {
+                    activeStopLines = withContext(Dispatchers.IO) {
+                        repository.getLinesForStop(selected.id)
+                    }
+                    refreshTrainList()
+                    // Immediate incidencias refresh with new stop lines
+                    incidenciasRepository?.let { repo ->
+                        doIncidenciasRefresh(repo)
+                    }
+                }
             }
             dialog.dismiss()
         }
@@ -484,16 +590,32 @@ class MainActivity : AppCompatActivity() {
         lastUpdate.text = ""
     }
 
-    private fun updateUI(trains: List<NextTrain>) {
+    /**
+     * Renders the train list and provenance badge based on the [TrainResult] variant.
+     *
+     * - [TrainResult.RealTime] → trains + green "EN VIVO" badge
+     * - [TrainResult.Scheduled] → trains + amber "PROGRAMADO" badge
+     * - [TrainResult.Error] → "no trains" message + amber "PROGRAMADO" badge
+     *
+     * A blank/empty result state is impossible by construction (the repository
+     * falls back to GTFS before returning Error).
+     */
+    private fun updateUI(result: TrainResult) {
         trainListContainer.removeAllViews()
 
-        if (trains.isEmpty()) {
-            statusMessage.visibility = View.VISIBLE
-            statusMessage.text = getString(R.string.no_trains)
-        } else {
-            statusMessage.visibility = View.GONE
-            trains.forEach { train ->
-                trainListContainer.addView(createTrainRow(train))
+        when (result) {
+            is TrainResult.RealTime -> {
+                showProvenanceBadge(live = true)
+                renderTrains(result.trains)
+            }
+            is TrainResult.Scheduled -> {
+                showProvenanceBadge(live = false)
+                renderTrains(result.trains)
+            }
+            is TrainResult.Error -> {
+                showProvenanceBadge(live = false)
+                statusMessage.visibility = View.VISIBLE
+                statusMessage.text = getString(R.string.no_trains)
             }
         }
 
@@ -503,20 +625,51 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
+     * Renders the train list, toggling the status message for empty results.
+     */
+    private fun renderTrains(trains: List<Train>) {
+        if (trains.isEmpty()) {
+            statusMessage.visibility = View.VISIBLE
+            statusMessage.text = getString(R.string.no_trains)
+        } else {
+            statusMessage.visibility = View.GONE
+            trains.forEach { train ->
+                trainListContainer.addView(createTrainRow(train))
+            }
+        }
+    }
+
+    /**
+     * Shows the provenance badge with appropriate text and color.
+     *
+     * @param live true for real-time data (green EN VIVO), false for scheduled (amber PROGRAMADO).
+     */
+    private fun showProvenanceBadge(live: Boolean) {
+        provenanceIndicator.visibility = View.VISIBLE
+        if (live) {
+            provenanceIndicator.text = getString(R.string.provenance_live)
+            provenanceIndicator.setTextColor(getColor(R.color.led_green))
+        } else {
+            provenanceIndicator.text = getString(R.string.provenance_scheduled)
+            provenanceIndicator.setTextColor(themeColors.dim)
+        }
+    }
+
+    /**
      * Creates a single train row view programmatically.
      * This approach avoids the RecyclerView overhead for a list of max 10 items.
      */
-    private fun createTrainRow(train: NextTrain): View {
+    private fun createTrainRow(train: Train): View {
         val rowLayout = layoutInflater.inflate(
             R.layout.item_train,
             trainListContainer,
             false
         )
 
-        // Line badge with route color
+        // Line badge with route color (resolve from static map for real-time data)
         val lineBadge = rowLayout.findViewById<TextView>(R.id.lineBadge)
         lineBadge.text = train.line
-        lineBadge.background = createLineBadgeBackground(train.routeColor)
+        lineBadge.background = createLineBadgeBackground(resolveRouteColor(train))
 
         // Destination
         val destination = rowLayout.findViewById<TextView>(R.id.destination)
@@ -532,14 +685,28 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
+     * Resolves the route color hex string for a train.
+     *
+     * GTFS data carries the color from routes.txt; real-time data does not,
+     * so we fall back to the static [LINE_COLORS] map by line number.
+     */
+    private fun resolveRouteColor(train: Train): String {
+        return train.routeColor.ifEmpty { LINE_COLORS[train.line] ?: "" }
+    }
+
+    /**
      * Creates a rounded rectangle background for the line badge
      * using the route's color from GTFS data.
      */
     private fun createLineBadgeBackground(hexColor: String): GradientDrawable {
-        val color = try {
-            Color.parseColor("#$hexColor")
-        } catch (e: Exception) {
-            themeColors.primary // Fallback to current theme color
+        val color = if (hexColor.isNotEmpty()) {
+            try {
+                Color.parseColor("#$hexColor")
+            } catch (e: Exception) {
+                themeColors.primary // Fallback to current theme color
+            }
+        } else {
+            themeColors.primary
         }
 
         return GradientDrawable().apply {
@@ -558,6 +725,77 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.arriving)
         } else {
             minutes.toString()
+        }
+    }
+
+    // ── Incidencias UI ─────────────────────────────────────────────────
+
+    /**
+     * Renders classified incidencias into the global banner and per-stop section.
+     *
+     * Both sections are hidden (visibility=gone) when their respective lists are
+     * empty — zero noise for the user when there are no relevant incidents.
+     */
+    private fun renderIncidencias(display: IncidenciasDisplay) {
+        // Global banner
+        if (display.globalBanner.isEmpty()) {
+            incidenciasBanner.visibility = View.GONE
+            incidenciasBanner.removeAllViews()
+        } else {
+            incidenciasBanner.visibility = View.VISIBLE
+            incidenciasBanner.removeAllViews()
+            display.globalBanner.forEach { incidencia ->
+                incidenciasBanner.addView(
+                    createIncidenciaTextView(incidencia, isGlobal = true)
+                )
+            }
+        }
+
+        // Per-stop section
+        if (display.perStop.isEmpty()) {
+            stopIncidencia.visibility = View.GONE
+            stopIncidencia.removeAllViews()
+        } else {
+            stopIncidencia.visibility = View.VISIBLE
+            stopIncidencia.removeAllViews()
+            display.perStop.forEach { incidencia ->
+                stopIncidencia.addView(
+                    createIncidenciaTextView(incidencia, isGlobal = false)
+                )
+            }
+        }
+    }
+
+    /**
+     * Creates a styled TextView for a single incidencia, matching the retro
+     * LED aesthetic with red text on a dark background.
+     *
+     * @param incidencia The incident to render.
+     * @param isGlobal   true for the global banner (prefix "AVISO"), false for per-stop.
+     */
+    private fun createIncidenciaTextView(incidencia: Incidencia, isGlobal: Boolean): TextView {
+        val linesLabel = incidencia.affectedLines.joinToString(" ")
+        val typesLabel = incidencia.incidentTypes.joinToString(", ").uppercase()
+        val prefix = getString(
+            if (isGlobal) R.string.incidencias_global_prefix else R.string.incidencias_stop_prefix
+        )
+
+        val displayText = buildString {
+            append(prefix)
+            if (linesLabel.isNotEmpty()) append(" ").append(linesLabel)
+            if (typesLabel.isNotEmpty()) append(" \u2014 ").append(typesLabel)
+        }
+
+        return TextView(this).apply {
+            text = displayText
+            setTextColor(getColor(R.color.led_red))
+            textSize = 13f
+            typeface = android.graphics.Typeface.MONOSPACE
+            letterSpacing = 0.03f
+            setPadding(8, 6, 8, 6)
+            setBackgroundResource(R.color.incidencia_bg)
+            maxLines = 3
+            ellipsize = android.text.TextUtils.TruncateAt.END
         }
     }
 }
