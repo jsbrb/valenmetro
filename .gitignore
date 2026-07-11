@@ -52,6 +52,7 @@ target/
 # OS files
 .DS_Store
 Thumbs.db
+NUL
 
 # VS Code
 .vscode/

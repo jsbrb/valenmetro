@@ -24,7 +24,7 @@ import kotlinx.serialization.json.Json
  * Format: `appName/version (platform; contact=email)` per the spec.
  * The MetroAPI enforces this header — requests without it are rejected.
  */
-private const val USER_AGENT = "metroapi-integration/0.1 (Android; contact=dev@thenorthcode.es)"
+private const val USER_AGENT = "MetroLiveTorrent/2.0.0 (Android; contact=dev@thenorthcode.es)"
 
 /**
  * Creates and configures the single Ktor [HttpClient] used for all MetroAPI

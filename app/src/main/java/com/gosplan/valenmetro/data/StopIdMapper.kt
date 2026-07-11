@@ -19,7 +19,7 @@ package com.gosplan.valenmetro.data
  *
  * ## Coverage
  *
- * 40 of ~143 stops are mapped (those that were OPEN during the Saturday
+ * 39 of ~143 stops are mapped (those that were OPEN during the Saturday
  * evening scan). The remaining ~103 were closed at scan time and return null
  * here, which triggers the GTFS fallback in [RemoteMetroApiDataSource].
  *
