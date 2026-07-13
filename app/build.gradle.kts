@@ -38,8 +38,8 @@ android {
         applicationId = "com.gosplan.valenmetro"
         minSdk = 26
         targetSdk = 35
-        versionCode = 9
-        versionName = "2.0.0"
+        versionCode = 10
+        versionName = "2.1.0"
 
         // MetroAPI integration configuration
         // ENABLE_METROAPI: master feature flag (false = pure offline GTFS, zero behavior change)
