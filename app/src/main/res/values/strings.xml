@@ -16,7 +16,7 @@
     <string name="info_title">ACERCA DE</string>
     <string name="info_app_name">VALENMETRO</string>
     <string name="info_version"></string>
-    <string name="info_description">Esta app utiliza datos estáticos de Metrovalencia (líneas, estaciones y horarios programados). No incluye información en tiempo real, por lo que los tiempos mostrados son orientativos.\n\nFGV ha anunciado un nuevo sistema de información al viajero con datos en tiempo real previsto para 2028. Cuando esté disponible, la app podrá actualizarse para incorporarlo.</string>
+    <string name="info_description">Esta app combina datos en tiempo real de Metrovalencia (cuando están disponibles) con horarios programados. Si la conexión falla, muestra los tiempos programados como referencia.\n\nDatos en tiempo real proporcionados por MetroAPI (metroapi.alexbadi.es).</string>
     <string name="info_developer">Desarrollado por: TheNorthCode</string>
     <string name="info_personal_message">www.TheNorthCode.es</string>
     <string name="info_back_button">VOLVER</string>
@@ -36,4 +36,13 @@
     <string name="theme_button">Tema</string>
     <string name="theme_selector_title">SELECCIONA TEMA</string>
     <string name="theme_selector_cancel">CANCELAR</string>
+
+    <!-- Provenance indicator (data source badge) -->
+    <string name="provenance_live">● EN VIVO</string>
+    <string name="provenance_scheduled">● PROGRAMADO</string>
+
+    <!-- Incidencias (service disruptions) -->
+    <string name="incidencias_global_prefix">⚠ AVISO</string>
+    <string name="incidencias_stop_prefix">⚠</string>
+    <string name="incidencias_affected_lines">Líneas afectadas: %1$s</string>
 </resources>

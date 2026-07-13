@@ -11,6 +11,12 @@
     <color name="black">#000000</color>
     <color name="divider_amber">#4DFF8C00</color>
 
+    <!-- Provenance / incidencias accent colors (LED aesthetic) -->
+    <color name="led_green">#33FF66</color>
+    <color name="led_red">#FF3333</color>
+    <color name="led_red_dim">#992020</color>
+    <color name="incidencia_bg">#1A0808</color>
+
     <!-- Metro line colors from GTFS data (official FGV colors) -->
     <color name="line_1">#E3AD43</color>
     <color name="line_2">#D2438C</color>

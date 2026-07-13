@@ -1,113 +1,95 @@
 package com.gosplan.valenmetro.data
 
-import android.content.Context
-import com.gosplan.valenmetro.model.CalendarDate
-import com.gosplan.valenmetro.model.NextTrain
-import com.gosplan.valenmetro.model.Route
+import com.gosplan.valenmetro.data.datasource.TrainDataSource
 import com.gosplan.valenmetro.model.Stop
-import com.gosplan.valenmetro.model.StopTime
-import com.gosplan.valenmetro.model.Trip
-import com.gosplan.valenmetro.parser.GtfsParser
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
+import com.gosplan.valenmetro.model.TrainResult
+import kotlinx.coroutines.CancellationException
 
 /**
- * Business logic layer: loads GTFS data and calculates next trains.
+ * Business logic layer: composes train data sources with an online-first
+ * fallback strategy.
  *
- * The repository loads data once (routes, trips, calendar_dates into memory),
- * then streams stop_times on each query to find upcoming departures.
+ * The repository tries the [remote] source first. On ANY failure — exception,
+ * [TrainResult.Error], or null remote — it falls back to the [local] source.
+ * This guarantees a non-blank result whenever at least one source can produce
+ * data; a blank state is impossible by construction.
+ *
+ * When [remote] is null (feature flag off), the repository behaves identically
+ * to the pre-integration app: pure GTFS, zero network calls.
+ *
+ * @param remote Online-first data source, or null when the MetroAPI feature
+ *               flag is disabled.
+ * @param local  Offline GTFS fallback data source.
  */
-class TrainRepository(private val context: Context) {
-
-    private var routes: Map<String, Route> = emptyMap()
-    private var trips: Map<String, Trip> = emptyMap()
-    private var calendarDates: List<CalendarDate> = emptyList()
-    private var _stops: List<Stop> = emptyList()
-    private var isLoaded = false
+class TrainRepository(
+    private val remote: TrainDataSource?,
+    private val local: TrainDataSource
+) {
 
     /**
-     * Loads all GTFS data into memory (except stop_times, which is streamed per query).
-     * Must be called before [getNextTrains].
+     * Preloads local GTFS data into memory.
+     *
+     * Delegates to the local source's [TrainDataSource.loadData]. Routes, trips,
+     * calendar dates, and stops are loaded once; stop times are streamed per
+     * query.
      */
     suspend fun loadData() {
-        routes = GtfsParser.parseRoutes(context)
-        trips = GtfsParser.parseTrips(context)
-        calendarDates = GtfsParser.parseCalendarDates(context)
-        _stops = GtfsParser.parseStops(context)
-        isLoaded = true
+        local.loadData()
     }
 
     /**
-     * Returns all stops sorted alphabetically by name.
-     */
-    fun getStops(): List<Stop> = _stops
-
-    /**
-     * Returns the next [limit] trains arriving at the given stop.
+     * Returns all stops from the local GTFS source.
      *
-     * @param stopId GTFS stop_id (17 for Torrent, 107 for Torrent Avinguda)
-     * @param limit Max trains to return (default 10)
-     * @return List of [NextTrain] sorted by arrival time, only future trains
+     * The remote source does not provide a station directory — GTFS stops.txt
+     * is the single source of truth for the stop list.
      */
-    fun getNextTrains(stopId: Int, limit: Int = 10): List<NextTrain> {
-        if (!isLoaded) return emptyList()
-
-        val today = LocalDate.now()
-        val todayStr = today.format(DateTimeFormatter.ofPattern("yyyyMMdd"))
-        val nowSeconds = currentSecondsSinceMidnight()
-
-        // Step 1: Get active service_ids for today
-        val activeServiceIds = calendarDates
-            .filter { it.date == todayStr && it.exceptionType == 1 }
-            .map { it.serviceId }
-            .toSet()
-
-        if (activeServiceIds.isEmpty()) return emptyList()
-
-        // Step 2: Get active trip_ids for those services
-        val activeTrips = trips.values.filter { it.serviceId in activeServiceIds }
-        val activeTripIds = activeTrips.map { it.id }.toSet()
-
-        if (activeTripIds.isEmpty()) return emptyList()
-
-        // Step 3: Stream stop_times for our stop and active trips
-        val stopTimes = GtfsParser.parseStopTimesForStops(
-            context,
-            setOf(stopId),
-            activeTripIds
-        )
-
-        // Step 4: Build NextTrain list, filter future, sort, limit
-        return stopTimes
-            .mapNotNull { st ->
-                val trip = trips[st.tripId] ?: return@mapNotNull null
-                val route = routes[trip.routeId] ?: return@mapNotNull null
-
-                // Calculate minutes remaining
-                val minutesRemaining = ((st.arrivalSeconds - nowSeconds) / 60)
-
-                // Only future trains (more than -1 minutes — allow trains arriving now)
-                if (minutesRemaining < 0) return@mapNotNull null
-
-                NextTrain(
-                    line = route.shortName,
-                    destination = trip.headsign,
-                    minutes = minutesRemaining,
-                    routeColor = route.color,
-                    arrivalTimeFormatted = GtfsParser.formatSecondsToTime(st.arrivalSeconds)
-                )
-            }
-            .sortedWith(compareBy({ it.minutes }, { it.arrivalTimeFormatted }))
-            .take(limit)
-    }
+    suspend fun getStops(): List<Stop> = local.getStops()
 
     /**
-     * Returns current time as seconds since midnight.
+     * Returns the set of line codes serving the given stop.
+     *
+     * Delegates to the local source — only GTFS has route-line metadata.
+     * Used by the UI for per-stop incidencia classification.
      */
-    private fun currentSecondsSinceMidnight(): Int {
-        val now = java.util.Calendar.getInstance()
-        return now.get(java.util.Calendar.HOUR_OF_DAY) * 3600 +
-                now.get(java.util.Calendar.MINUTE) * 60 +
-                now.get(java.util.Calendar.SECOND)
+    suspend fun getLinesForStop(stopId: Int): Set<String> = local.getLinesForStop(stopId)
+
+    /**
+     * Returns the next trains for the given stop using an online-first
+     * fallback strategy.
+     *
+     * Fallback logic:
+     * 1. If [remote] is null → use [local] directly (flag off, pure GTFS).
+     * 2. Try [remote] — on success (RealTime) → return it.
+     * 3. If [remote] throws or returns [TrainResult.Error] → fall back to [local].
+     * 4. If [local] also fails → its [TrainResult.Error] propagates.
+     *
+     * [CancellationException] is explicitly re-thrown to preserve structured
+     * concurrency — coroutine cancellation MUST NOT be swallowed by the
+     * fallback wrapper.
+     *
+     * @param stopId GTFS stop_id for the local source; mapped to MetroAPI id
+     *               internally by the remote source via [com.gosplan.valenmetro.data.StopIdMapper].
+     * @param limit  Maximum number of predictions.
+     * @return [TrainResult] — never null.
+     */
+    suspend fun getNextTrains(stopId: Int, limit: Int = 10): TrainResult {
+        // Feature flag off or no remote source → pure GTFS
+        val remoteSource = remote ?: return local.getNextTrains(stopId, limit)
+
+        // Online-first: try remote, fall back on any failure.
+        // Explicit CancellationException catch preserves structured concurrency.
+        val remoteResult = try {
+            remoteSource.getNextTrains(stopId, limit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+
+        return if (remoteResult != null && remoteResult !is TrainResult.Error) {
+            remoteResult
+        } else {
+            local.getNextTrains(stopId, limit)
+        }
     }
 }
