@@ -39,7 +39,7 @@ data class IncidenciasDisplay(
  * @param api    The configured [MetroApi] service.
  * @param cache  SharedPreferences-backed cache with 120s TTL.
  */
-class IncidenciasRepository(
+open class IncidenciasRepository(
     private val api: MetroApi,
     private val cache: IncidenciasCache
 ) {
@@ -53,7 +53,7 @@ class IncidenciasRepository(
      *                        [classifyIncidencia].
      * @return Classified incidencias split into global banner and per-stop lists.
      */
-    suspend fun getIncidencias(activeStopLines: Set<String>): IncidenciasDisplay {
+    open suspend fun getIncidencias(activeStopLines: Set<String>): IncidenciasDisplay {
         val raw = fetchRawIncidencias()
         return classify(raw, activeStopLines)
     }

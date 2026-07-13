@@ -10,11 +10,11 @@
 - Incidencias de servicio con doble capa:
   - Banner global para incidencias del sistema
   - Incidencias filtradas por las líneas de la parada activa
-- Cadena de fallback para incidencias: v2 (con IA) → parse (estable) → cache local
+- Cadena de fallback para incidencias: v2 (endpoint completo) → parse (estable) → cache local
 - Cache local de incidencias con TTL de 120 segundos
 - Refresco automático: previsions cada 75s, incidencias cada 120s
 - Feature flag `BuildConfig.ENABLE_METROAPI` para activar/desactivar la integración
-- 103 tests unitarios cubriendo: fallback chain, DTOs, cache TTL, clasificación de incidencias, mapeo de paradas
+- 103 tests unitarios + 14 tests Robolectric + 4 tests Espresso cubriendo: fallback chain, DTOs, cache TTL, clasificación de incidencias, mapeo de paradas, LocalGtfsDataSource con assets GTFS reales, UI (badge de proveniencia y banner de incidencias)
 - Mención a MetroAPI en la pantalla de información
 
 ### Changed
@@ -27,11 +27,10 @@
 - Networking: Ktor 2.3.13 + kotlinx.serialization 1.6.3
 - Arquitectura: `TrainDataSource` interface con `RemoteMetroApiDataSource` + `LocalGtfsDataSource`
 - `TrainResult` sealed class: `RealTime` / `Scheduled` / `Error`
-- `StopIdMapper`: mapeo estático GTFS → MetroAPI (39 paradas verificadas)
+- `StopIdMapper`: mapeo estático GTFS → MetroAPI por coordenadas exactas (141 de 143 paradas)
 
 ### Known limitations
-- 39 de ~143 paradas mapeadas (el resto usa GTFS fallback silenciosamente)
-- Tests instrumentados (Espresso) y Robolectric pendientes
+- 141 de 143 paradas mapeadas (2 sin contrapartida en MetroAPI: Amistat, Ayora → fallback GTFS silencioso)
 - Notificaciones push diferidas a fase 2
 
 ## [2.0.0] - 2026-06

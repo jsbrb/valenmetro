@@ -1,6 +1,7 @@
 package com.gosplan.valenmetro
 
 import android.content.Context
+import androidx.annotation.VisibleForTesting
 import com.gosplan.valenmetro.data.TrainRepository
 import com.gosplan.valenmetro.data.datasource.LocalGtfsDataSource
 import com.gosplan.valenmetro.data.datasource.RemoteMetroApiDataSource
@@ -40,6 +41,28 @@ object AppContainer {
     /** SharedPreferences name for the incidencias cache. */
     private const val INCIDENCIAS_PREFS = "metro_torrent_incidencias"
 
+    /**
+     * Test override for the [TrainRepository] factory.
+     *
+     * When non-null, [createTrainRepository] delegates to this lambda instead of
+     * building the default repository. Tests set this in `@Before` and clear it in
+     * `@After` to restore production behavior.
+     */
+    @VisibleForTesting
+    @Volatile
+    var trainRepositoryFactory: ((Context) -> TrainRepository)? = null
+
+    /**
+     * Test override for the [IncidenciasRepository] factory.
+     *
+     * When non-null, [createIncidenciasRepository] delegates to this lambda instead
+     * of building the default repository. Tests set this in `@Before` and clear it
+     * in `@After` to restore production behavior.
+     */
+    @VisibleForTesting
+    @Volatile
+    var incidenciasRepositoryFactory: ((Context) -> IncidenciasRepository?)? = null
+
     @Volatile
     private var httpClient: HttpClient? = null
 
@@ -70,6 +93,8 @@ object AppContainer {
      *                to avoid leaking activity references).
      */
     fun createTrainRepository(context: Context): TrainRepository {
+        trainRepositoryFactory?.let { return it(context) }
+
         val appContext = context.applicationContext
         val local = LocalGtfsDataSource(appContext)
         val api = getMetroApi()
@@ -83,6 +108,8 @@ object AppContainer {
      * @param context Android context (application context is extracted internally).
      */
     fun createIncidenciasRepository(context: Context): IncidenciasRepository? {
+        incidenciasRepositoryFactory?.let { return it(context) }
+
         val appContext = context.applicationContext
         val api = getMetroApi() ?: return null
         val prefs = appContext.getSharedPreferences(INCIDENCIAS_PREFS, Context.MODE_PRIVATE)

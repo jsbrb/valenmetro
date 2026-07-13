@@ -41,6 +41,8 @@ android {
         versionCode = 10
         versionName = "2.1.0"
 
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
         // MetroAPI integration configuration
         // ENABLE_METROAPI: master feature flag (false = pure offline GTFS, zero behavior change)
         buildConfigField("boolean", "ENABLE_METROAPI", "true")
@@ -111,4 +113,10 @@ dependencies {
     testImplementation("com.google.truth:truth:1.4.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3")
     testImplementation("org.robolectric:robolectric:4.11.1")
+
+    // Instrumented testing (Espresso UI tests)
+    androidTestImplementation("androidx.test.ext:junit:1.1.5")
+    androidTestImplementation("androidx.test:runner:1.5.2")
+    androidTestImplementation("androidx.test:rules:1.5.0")
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.5.1")
 }
