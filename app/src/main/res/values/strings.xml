@@ -16,7 +16,7 @@
     <string name="info_title">ACERCA DE</string>
     <string name="info_app_name">VALENMETRO</string>
     <string name="info_version"></string>
-    <string name="info_description">Esta app combina datos en tiempo real de Metrovalencia (cuando están disponibles) con horarios programados. Si la conexión falla, muestra los tiempos programados como referencia.</string>
+    <string name="info_description">Esta app combina datos en tiempo real de Metrovalencia (cuando están disponibles) con horarios programados. Si la conexión falla, muestra los tiempos programados como referencia.\n\nDatos en tiempo real proporcionados por MetroAPI (metroapi.alexbadi.es).</string>
     <string name="info_developer">Desarrollado por: TheNorthCode</string>
     <string name="info_personal_message">www.TheNorthCode.es</string>
     <string name="info_back_button">VOLVER</string>

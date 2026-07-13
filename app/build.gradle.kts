@@ -43,7 +43,7 @@ android {
 
         // MetroAPI integration configuration
         // ENABLE_METROAPI: master feature flag (false = pure offline GTFS, zero behavior change)
-        buildConfigField("boolean", "ENABLE_METROAPI", "false")
+        buildConfigField("boolean", "ENABLE_METROAPI", "true")
         buildConfigField(
             "String",
             "METROAPI_KEY",
