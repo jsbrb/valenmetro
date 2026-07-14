@@ -41,6 +41,7 @@ class DtoMappingTest {
         assertThat(train.line).isEqualTo("3")
         assertThat(train.destination).isEqualTo("Rafelbunyol")
         assertThat(train.minutes).isEqualTo(5)  // 300/60 = 5
+        assertThat(train.seconds).isEqualTo(300)  // raw seconds passed through for countdown
         assertThat(train.arrivalTime).isEqualTo("14:05")
         assertThat(train.trainId).isEqualTo(1001)
         assertThat(train.routeColor).isEmpty()  // real-time carries no color

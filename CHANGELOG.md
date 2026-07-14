@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.2.0] - 2026-07-14
+
+### Added
+- Cuenta regresiva en tiempo real: los minutos mostrados se actualizan cada segundo, interpolando entre refrescos de la API
+- 14 tests Robolectric para LocalGtfsDataSource con assets GTFS reales
+- 4 tests Espresso para badge de proveniencia y banner de incidencias
+
+### Changed
+- User-Agent dinámico: usa `BuildConfig.VERSION_NAME` en lugar de versión hardcodeada
+- `AppContainer`: factory overrides `@VisibleForTesting` para testability
+- `IncidenciasRepository`: `open class` para subclassing en tests
+
 ## [2.1.0] - 2026-07-13
 
 ### Added

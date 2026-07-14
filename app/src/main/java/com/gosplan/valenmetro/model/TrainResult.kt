@@ -14,9 +14,15 @@ sealed class TrainResult {
     /**
      * Real-time data fetched live from MetroAPI (estado gate passed).
      *
-     * @property trains Predictions sorted by arrival time, limited to the requested count.
+     * @property trains    Predictions sorted by arrival time, limited to the requested count.
+     * @property fetchedAt Epoch milliseconds when this data was obtained from the API.
+     *                     Used as the reference point for the client-side countdown timer
+     *                     that recalculates displayed minutes every second between refreshes.
      */
-    data class RealTime(val trains: List<Train>) : TrainResult()
+    data class RealTime(
+        val trains: List<Train>,
+        val fetchedAt: Long = System.currentTimeMillis()
+    ) : TrainResult()
 
     /**
      * Scheduled data from the bundled offline GTFS feed.

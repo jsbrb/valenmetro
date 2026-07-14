@@ -92,7 +92,11 @@ class MainActivity : AppCompatActivity() {
     private var refreshJob: Job? = null
     private var incidenciasJob: Job? = null
     private var clockJob: Job? = null
+    private var countdownJob: Job? = null
     private var isDataLoaded = false
+
+    /** Last real-time result — the source of truth for the client-side countdown. */
+    private var lastRealTimeResult: TrainResult.RealTime? = null
 
     // Station selection
     private var currentStopId: Int = NO_STATION
@@ -258,6 +262,7 @@ class MainActivity : AppCompatActivity() {
         refreshJob?.cancel()
         incidenciasJob?.cancel()
         clockJob?.cancel()
+        countdownJob?.cancel()
     }
 
     // ── Theme ──────────────────────────────────────────────────────────
@@ -530,6 +535,9 @@ class MainActivity : AppCompatActivity() {
                     .putString(PREF_STOP_NAME, selected.name)
                     .apply()
 
+                // Stop any running countdown from the previous station
+                stopCountdown()
+
                 // Recompute which lines serve this stop for incidencias classification,
                 // then refresh both previsions and incidencias
                 lifecycleScope.launch {
@@ -593,9 +601,9 @@ class MainActivity : AppCompatActivity() {
     /**
      * Renders the train list and provenance badge based on the [TrainResult] variant.
      *
-     * - [TrainResult.RealTime] → trains + green "EN VIVO" badge
-     * - [TrainResult.Scheduled] → trains + amber "PROGRAMADO" badge
-     * - [TrainResult.Error] → "no trains" message + amber "PROGRAMADO" badge
+     * - [TrainResult.RealTime] → trains + green "EN VIVO" badge + starts client-side countdown
+     * - [TrainResult.Scheduled] → trains + amber "PROGRAMADO" badge (stops countdown)
+     * - [TrainResult.Error] → "no trains" message + amber "PROGRAMADO" badge (stops countdown)
      *
      * A blank/empty result state is impossible by construction (the repository
      * falls back to GTFS before returning Error).
@@ -607,15 +615,19 @@ class MainActivity : AppCompatActivity() {
             is TrainResult.RealTime -> {
                 showProvenanceBadge(live = true)
                 renderTrains(result.trains)
+                lastRealTimeResult = result
+                startCountdown()
             }
             is TrainResult.Scheduled -> {
                 showProvenanceBadge(live = false)
                 renderTrains(result.trains)
+                stopCountdown()
             }
             is TrainResult.Error -> {
                 showProvenanceBadge(live = false)
                 statusMessage.visibility = View.VISIBLE
                 statusMessage.text = getString(R.string.no_trains)
+                stopCountdown()
             }
         }
 
@@ -726,6 +738,66 @@ class MainActivity : AppCompatActivity() {
         } else {
             minutes.toString()
         }
+    }
+
+    // ── Client-side countdown ─────────────────────────────────────────
+
+    /**
+     * Starts a 1-second ticking countdown that recalculates displayed minutes
+     * from the raw [Train.seconds] and the [TrainResult.RealTime.fetchedAt] timestamp.
+     *
+     * This makes the number on screen tick down every second between API refreshes
+     * (every 75 s) instead of staying frozen. The countdown is automatically
+     * restarted whenever fresh real-time data arrives via [updateUI].
+     *
+     * Only active for [TrainResult.RealTime] — scheduled (GTFS) data is static
+     * and does not count down.
+     */
+    private fun startCountdown() {
+        countdownJob?.cancel()
+        countdownJob = lifecycleScope.launch {
+            while (true) {
+                delay(1_000L)
+                updateCountdownDisplay()
+            }
+        }
+    }
+
+    /**
+     * Stops the countdown timer and clears the cached real-time result.
+     *
+     * Called when the data source switches away from real-time (scheduled,
+     * error), when the activity is paused, or when the user selects a
+     * different station.
+     */
+    private fun stopCountdown() {
+        countdownJob?.cancel()
+        lastRealTimeResult = null
+    }
+
+    /**
+     * Recalculates remaining minutes for every train and re-renders the list.
+     *
+     * For each train: `remaining = train.seconds - elapsedSecondsSinceFetch`.
+     * When remaining ≤ 0 the minutes field is set to 0, which triggers the
+     * existing [formatMinutes] ">>>" (arriving) display.
+     *
+     * Re-rendering the full list every second is acceptable because there are
+     * at most [MAX_TRAINS] rows and no RecyclerView is involved.
+     */
+    private fun updateCountdownDisplay() {
+        val result = lastRealTimeResult ?: return
+        val elapsedMs = System.currentTimeMillis() - result.fetchedAt
+        val elapsedSeconds = (elapsedMs / 1000).toInt()
+
+        val updatedTrains = result.trains.map { train ->
+            val remainingSeconds = train.seconds - elapsedSeconds
+            val updatedMinutes = if (remainingSeconds > 0) remainingSeconds / 60 else 0
+            train.copy(minutes = updatedMinutes)
+        }
+
+        trainListContainer.removeAllViews()
+        renderTrains(updatedTrains)
     }
 
     // ── Incidencias UI ─────────────────────────────────────────────────

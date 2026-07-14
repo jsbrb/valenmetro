@@ -27,6 +27,7 @@ import com.gosplan.valenmetro.model.Incidencia
  *
  * - [line][PrevisionDto.line] (bare int) → [Train.line] (string without "L").
  * - [seconds][PrevisionDto.seconds] → [Train.minutes] (integer division, floored).
+ * - [seconds][PrevisionDto.seconds] → [Train.seconds] (raw value, for client-side countdown).
  * - [vehicle][PrevisionDto.vehicle] → [Train.trainId] (nullable).
  * - [routeColor][Train.routeColor] is empty — real-time data carries no color;
  *   the UI layer resolves it from GTFS routes.
@@ -36,6 +37,7 @@ fun PrevisionDto.toTrain(): com.gosplan.valenmetro.model.Train =
         line = line.toString(),
         destination = destino,
         minutes = if (seconds > 0) seconds / 60 else 0,
+        seconds = seconds,
         arrivalTime = hora,
         trainId = vehicle
     )
