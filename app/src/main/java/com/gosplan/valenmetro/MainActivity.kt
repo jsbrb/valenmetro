@@ -572,6 +572,24 @@ class MainActivity : AppCompatActivity() {
         }
 
         dialog.show()
+
+        // Pin the dialog window to a fixed height (~75% of the screen).
+        //
+        // AlertDialog defaults to WRAP_CONTENT: as the user types and the
+        // filter shrinks the station list, the whole dialog resizes and
+        // re-centers vertically, making the search field "jump down" on every
+        // keystroke. Setting the window layout AFTER show() is the only
+        // reliable fix — the container's own LayoutParams are overridden by
+        // the AlertDialog's internal layout structure during show().
+        //
+        // With a fixed window height, the search EditText stays anchored at
+        // the top (WRAP_CONTENT, no weight) and the ListView (weight=1,
+        // height=0) fills a constant area and scrolls internally.
+        val dm = resources.displayMetrics
+        dialog.window?.setLayout(
+            (dm.widthPixels * 0.9).toInt(),
+            (dm.heightPixels * 0.75).toInt()
+        )
     }
 
     // ── Clock ──────────────────────────────────────────────────────────
