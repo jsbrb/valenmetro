@@ -32,6 +32,15 @@ import kotlinx.serialization.Serializable
  * @property startTimestamp   When the incident started (ISO string).
  * @property aiClassification Kept nullable for forward compatibility. NEVER used
  *                            in business logic — always null in production today.
+ * @property sourceEndpoint  Which MetroAPI endpoint produced this incident, set
+ *                            by [com.gosplan.valenmetro.data.incidencias.IncidenciasRepository]
+ *                            right after mapping: `"V2"` (primary
+ *                            `/v2/incidencias`) or `"PARSE"` (fallback
+ *                            `/incidencias/parse`). `null` for cached/unknown
+ *                            data. Used ONLY by the audit logger to record
+ *                            provenance — never read by classification logic.
+ *                            Defaults to null so existing construction sites and
+ *                            deserialized cache entries stay compatible.
  */
 @Serializable
 data class Incidencia(
@@ -43,7 +52,8 @@ data class Incidencia(
     val text: String,
     val sources: List<String>,
     val startTimestamp: String?,
-    val aiClassification: AiClassification? = null
+    val aiClassification: AiClassification? = null,
+    val sourceEndpoint: String? = null
 )
 
 /**
