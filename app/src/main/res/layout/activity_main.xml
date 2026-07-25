@@ -64,18 +64,39 @@
 
     </FrameLayout>
 
-    <!-- Station Name (tappable to select station) -->
-    <TextView
-        android:id="@+id/stationName"
-        style="@style/LedText.Title"
+    <!-- Station selector button (tappable to change station) -->
+    <LinearLayout
+        android:id="@+id/stationNameContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:orientation="horizontal"
         android:gravity="center"
-        android:text="@string/station_name"
+        android:background="@drawable/bg_station_selector"
+        android:padding="8dp"
         android:layout_marginBottom="8dp"
         android:clickable="true"
-        android:focusable="true"
-        android:background="?attr/selectableItemBackground" />
+        android:focusable="true">
+
+        <TextView
+            android:id="@+id/stationName"
+            style="@style/LedText.Title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="@string/station_name" />
+
+        <TextView
+            android:id="@+id/stationCaret"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="▼"
+            android:textSize="20sp"
+            android:layout_marginStart="8dp"
+            android:layout_gravity="center_vertical"
+            android:fontFamily="monospace"
+            android:textColor="@color/amber_dim" />
+
+    </LinearLayout>
 
     <!-- Per-stop incidencias (hidden when no relevant incidents) -->
     <LinearLayout
