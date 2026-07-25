@@ -38,10 +38,14 @@ data class IncidenciasDisplay(
  *
  * @param api    The configured [MetroApi] service.
  * @param cache  SharedPreferences-backed cache with 120s TTL.
+ * @param auditLogger Optional incident audit logger. Defaults to a no-op so
+ *                    callers that do not care about auditing (e.g. unit tests)
+ *                    can keep using the two-argument constructor.
  */
 open class IncidenciasRepository(
     private val api: MetroApi,
-    private val cache: IncidenciasCache
+    private val cache: IncidenciasCache,
+    private val auditLogger: IncidentAuditLogger = NoopIncidentAuditLogger
 ) {
 
     /**
@@ -93,7 +97,9 @@ open class IncidenciasRepository(
         // Step 2: Try primary V2 endpoint
         val v2Result = safeApiCall { api.getIncidenciasV2() }
         if (v2Result != null) {
-            val incidencias = v2Result.toIncidencias()
+            // Tag provenance for the audit logger. Option A (model field) chosen
+            // over a heuristic because it is exact and survives the cache round-trip.
+            val incidencias = v2Result.toIncidencias().map { it.copy(sourceEndpoint = SOURCE_V2) }
             cache.save(incidencias)
             return incidencias
         }
@@ -101,7 +107,7 @@ open class IncidenciasRepository(
         // Step 3: Fallback to parse endpoint
         val parseResult = safeApiCall { api.getIncidenciasParse() }
         if (parseResult != null) {
-            val incidencias = parseResult.toIncidencias()
+            val incidencias = parseResult.toIncidencias().map { it.copy(sourceEndpoint = SOURCE_PARSE) }
             cache.save(incidencias)
             return incidencias
         }
@@ -134,8 +140,9 @@ open class IncidenciasRepository(
     /**
      * Classifies raw incidencias into global banner and per-stop lists.
      *
-     * Uses [classifyIncidencia] to determine the display category for each
-     * incident based on the active stop's lines.
+     * Uses [classifyDetailed] to determine the display category for each
+     * incident based on the active stop's lines, and records the raw incident
+     * plus its decision code in the [auditLogger] before routing it.
      */
     private fun classify(
         raw: List<Incidencia>,
@@ -145,7 +152,11 @@ open class IncidenciasRepository(
         val perStop = mutableListOf<Incidencia>()
 
         for (incidencia in raw) {
-            when (classifyIncidencia(incidencia, activeStopLines)) {
+            val result = classifyDetailed(incidencia, activeStopLines)
+            // Audit the raw incident and its decision. Failures are swallowed
+            // inside the logger, so this can never break classification.
+            auditLogger.log(incidencia, result.decision, incidencia.sourceEndpoint)
+            when (result.display) {
                 IncidenciaDisplay.GLOBAL_BANNER -> globalBanner.add(incidencia)
                 IncidenciaDisplay.PER_STOP -> perStop.add(incidencia)
                 IncidenciaDisplay.HIDDEN -> { /* skip */ }
@@ -153,5 +164,13 @@ open class IncidenciasRepository(
         }
 
         return IncidenciasDisplay(globalBanner, perStop)
+    }
+
+    private companion object {
+        /** Provenance tag for incidents sourced from `/v2/incidencias`. */
+        private const val SOURCE_V2 = "V2"
+
+        /** Provenance tag for incidents sourced from `/incidencias/parse`. */
+        private const val SOURCE_PARSE = "PARSE"
     }
 }

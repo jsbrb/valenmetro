@@ -857,6 +857,10 @@ class MainActivity : AppCompatActivity() {
             append(prefix)
             if (linesLabel.isNotEmpty()) append(" ").append(linesLabel)
             if (typesLabel.isNotEmpty()) append(" \u2014 ").append(typesLabel)
+            // Full bilingual description from the API. Shown on its own visual
+            // block with a " | " separator so it never leaves a dangling em
+            // dash when typesLabel is empty (e.g. "AVISO L1 L2 L7 | <text>").
+            if (incidencia.text.isNotBlank()) append(" | ").append(incidencia.text)
         }
 
         return TextView(this).apply {
@@ -867,7 +871,7 @@ class MainActivity : AppCompatActivity() {
             letterSpacing = 0.03f
             setPadding(8, 6, 8, 6)
             setBackgroundResource(R.color.incidencia_bg)
-            maxLines = 3
+            maxLines = 5
             ellipsize = android.text.TextUtils.TruncateAt.END
         }
     }

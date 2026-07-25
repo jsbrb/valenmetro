@@ -5,6 +5,7 @@ import androidx.annotation.VisibleForTesting
 import com.gosplan.valenmetro.data.TrainRepository
 import com.gosplan.valenmetro.data.datasource.LocalGtfsDataSource
 import com.gosplan.valenmetro.data.datasource.RemoteMetroApiDataSource
+import com.gosplan.valenmetro.data.incidencias.FileIncidentAuditLogger
 import com.gosplan.valenmetro.data.incidencias.IncidenciasCache
 import com.gosplan.valenmetro.data.incidencias.IncidenciasRepository
 import com.gosplan.valenmetro.network.MetroApi
@@ -114,6 +115,7 @@ object AppContainer {
         val api = getMetroApi() ?: return null
         val prefs = appContext.getSharedPreferences(INCIDENCIAS_PREFS, Context.MODE_PRIVATE)
         val cache = IncidenciasCache(prefs)
-        return IncidenciasRepository(api, cache)
+        val auditLogger = FileIncidentAuditLogger(appContext)
+        return IncidenciasRepository(api, cache, auditLogger)
     }
 }
