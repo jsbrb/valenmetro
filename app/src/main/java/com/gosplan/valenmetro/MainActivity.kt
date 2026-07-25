@@ -190,7 +190,7 @@ class MainActivity : AppCompatActivity() {
         incidenciasRepository = AppContainer.createIncidenciasRepository(this)
 
         // Station selector: tapping the station name opens a dropdown
-        stationName.setOnClickListener { showStationSelector() }
+        findViewById<LinearLayout>(R.id.stationNameContainer).setOnClickListener { showStationSelector() }
 
         // Exit button: close the app completely
         exitButton.setOnClickListener { finishAffinity() }
@@ -276,6 +276,7 @@ class MainActivity : AppCompatActivity() {
         // Text colors
         clockDisplay.setTextColor(colors.primary)
         stationName.setTextColor(colors.primary)
+        findViewById<TextView>(R.id.stationCaret).setTextColor(colors.dim)
         statusMessage.setTextColor(colors.primary)
         personalMessage.setTextColor(colors.dim)
         lastUpdate.setTextColor(colors.dim)

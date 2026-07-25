@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.3.0] - 2026-07-25
+
+### Added
+- Selector de parada con indicador visual: botón con borde y caret (▼) para mostrar claramente que es interactivo
+
+### Changed
+- La aplicación se bloquea en modo vertical (portrait) para mejor experiencia de uso
+- Actualizado a Android 16 (SDK 36) por requisito de Google Play (deadline 31 ago 2026)
+- Toolchain actualizado: AGP 8.9.3, Gradle 8.11.1, Kotlin 2.0.21
+
 ## [2.2.0] - 2026-07-14
 
 ### Added
