@@ -23,7 +23,7 @@ val localProperties = Properties().apply {
 
 android {
     namespace = "com.gosplan.valenmetro"
-    compileSdk = 35
+    compileSdk = 36
 
     signingConfigs {
         create("release") {
@@ -37,7 +37,7 @@ android {
     defaultConfig {
         applicationId = "com.gosplan.valenmetro"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 11
         versionName = "2.2.0"
 
@@ -113,6 +113,7 @@ dependencies {
     testImplementation("com.google.truth:truth:1.4.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3")
     testImplementation("org.robolectric:robolectric:4.11.1")
+    testImplementation("androidx.test:core:1.5.0")
 
     // Instrumented testing (Espresso UI tests)
     androidTestImplementation("androidx.test.ext:junit:1.1.5")
