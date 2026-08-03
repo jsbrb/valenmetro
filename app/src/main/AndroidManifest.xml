@@ -23,9 +23,7 @@
         </activity>
 
         <activity
-            android:name=".InfoActivity"
-            android:screenOrientation="portrait"
-            android:configChanges="orientation|screenSize|keyboardHidden" />
+            android:name=".InfoActivity" />
     </application>
 
 </manifest>
