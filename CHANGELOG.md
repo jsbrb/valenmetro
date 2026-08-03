@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.4.0] - 2026-08-03
+
+### Added
+- Vista de extremo a extremo (edge-to-edge) en Android 15+: el contenido se extiende bajo las barras del sistema gestionando los insets correctamente
+- Rotación permitida en la pantalla de información (InfoActivity); la pantalla principal sigue bloqueada en vertical
+
+### Changed
+- Material Components actualizado de 1.11.0 a 1.12.0 para eliminar el uso de APIs obsoletas de color de barra de estado/navegación
+- Activada la optimización R8 y la reducción de recursos en la build de release (APK de 8,82 MB a 2,88 MB, −67 %)
+
+### Technical
+- Regla ProGuard `-dontwarn org.slf4j.impl.StaticLoggerBinder` para desbloquear la minificación con Ktor/slf4j
+- Dependencia `androidx.activity:activity-ktx:1.8.2` para `enableEdgeToEdge()`
+
 ## [2.3.0] - 2026-07-25
 
 ### Added
