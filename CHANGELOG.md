@@ -3,15 +3,12 @@
 ## [2.4.1] - 2026-08-10
 
 ### Added
-- Filtro de alertas meteorológicas: las incidencias no relevantes para el servicio de metro (tormentas, olas de calor) ya no se muestran, salvo alertas AEMET de nivel ROJA. Las incidencias de servicio (retrasos, obras, problemas técnicos, circulación interrumpida) se preservan siempre
-- Deduplicación de incidencias: las alertas duplicadas se fusionan por firma compuesta (timestamp + líneas afectadas), preservando el orden de aparición
-- Renderizado del texto descriptivo de cada incidencia (`text` del API) cuando no hay categoría estructurada (`incident_types`)
 - `docs/TECHNICAL_CONTEXT.md`: memoria técnica acumulativa del proyecto dentro del repositorio
 
 ### Fixed
-- Avisos de incidencias vacíos (solo números de línea sin explicación): ahora cada aviso muestra una descripción legible
-- Avisos de incidencias repetidos: la misma alerta ya no aparece varias veces
-- Las alertas meteorológicas dejaron de ocupar toda la pantalla del banner global
+- Avisos de incidencias vacíos (solo números de línea sin explicación): ahora cada aviso muestra su descripción legible (`text` del API) cuando no hay categoría estructurada (`incident_types`)
+- Avisos de incidencias repetidos: la misma alerta ya no aparece varias veces (deduplicación por firma compuesta timestamp + líneas afectadas)
+- Alertas meteorológicas irrelevantes (tormentas, olas de calor) dejaron de ocupar la pantalla: se filtran salvo alertas AEMET de nivel ROJA. Las incidencias de servicio (retrasos, obras, problemas técnicos, circulación interrumpida) se preservan siempre
 
 ### Technical
 - `ai_classification.is_incident` del API se usa como señal primaria de filtrado meteorológico (verificado en vivo: ya no es siempre `null`; poblado para alertas vía `/v2/incidencias`, `null` en `/incidencias/parse`)
