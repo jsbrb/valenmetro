@@ -226,6 +226,88 @@ class IncidenciasRepositoryTest {
         assertThat(display.perStop).isEmpty()
     }
 
+    // ─── Quality pipeline: noise-filter + dedup ───────────────────────────
+    // Each fixture below uses DISTINCT text so composite signatures cannot
+    // collide accidentally (see design risk note).
+
+    @Test
+    fun `content-less incidencia is dropped as noise before classification`() = runTest {
+        every { cache.isExpired() } returns false
+        every { cache.getCached() } returns listOf(
+            // NOISE: blank text AND no incident types → dropped.
+            Incidencia(
+                active = true, stopped = false, delayed = false,
+                affectedLines = listOf("L1"), incidentTypes = emptyList(),
+                text = "", sources = emptyList(), startTimestamp = null
+            ),
+            // CLEAN: has text → kept and classified as PER_STOP on L1.
+            Incidencia(
+                active = true, stopped = false, delayed = false,
+                affectedLines = listOf("L1"), incidentTypes = emptyList(),
+                text = "Retraso en L1", sources = emptyList(), startTimestamp = null
+            )
+        )
+
+        val repo = IncidenciasRepository(api, cache)
+        val display = repo.getIncidencias(setOf("1"))
+
+        assertThat(display.perStop).hasSize(1)
+        assertThat(display.perStop[0].text).isEqualTo("Retraso en L1")
+    }
+
+    @Test
+    fun `two incidencias sharing composite signature collapse to one`() = runTest {
+        every { cache.isExpired() } returns false
+        every { cache.getCached() } returns listOf(
+            Incidencia(
+                active = true, stopped = false, delayed = false,
+                affectedLines = listOf("L1"), incidentTypes = emptyList(),
+                text = "Misma incidencia", sources = emptyList(), startTimestamp = null
+            ),
+            Incidencia(
+                active = true, stopped = false, delayed = false,
+                affectedLines = listOf("L1"), incidentTypes = emptyList(),
+                text = "Misma incidencia", sources = emptyList(), startTimestamp = null
+            )
+        )
+
+        val repo = IncidenciasRepository(api, cache)
+        val display = repo.getIncidencias(setOf("1"))
+
+        assertThat(display.perStop).hasSize(1) // deduped
+    }
+
+    @Test
+    fun `clean distinct incidencias are classified unchanged by the pipeline`() = runTest {
+        every { cache.isExpired() } returns false
+        every { cache.getCached() } returns listOf(
+            // GLOBAL: stopped service.
+            Incidencia(
+                active = true, stopped = true, delayed = false,
+                affectedLines = listOf("L1"), incidentTypes = emptyList(),
+                text = "Servicio interrumpido único", sources = emptyList(), startTimestamp = null
+            ),
+            // PER_STOP: active, intersects the selected stop's L5.
+            Incidencia(
+                active = true, stopped = false, delayed = false,
+                affectedLines = listOf("L5"), incidentTypes = emptyList(),
+                text = "Retraso distinto", sources = emptyList(), startTimestamp = null
+            ),
+            // HIDDEN: active but no line intersection.
+            Incidencia(
+                active = true, stopped = false, delayed = false,
+                affectedLines = listOf("L7"), incidentTypes = emptyList(),
+                text = "Aviso sin intersección", sources = emptyList(), startTimestamp = null
+            )
+        )
+
+        val repo = IncidenciasRepository(api, cache)
+        val display = repo.getIncidencias(setOf("5"))
+
+        assertThat(display.globalBanner).hasSize(1)
+        assertThat(display.perStop).hasSize(1)
+    }
+
     // ─── getCachedIncidencias ─────────────────────────────────────────────
 
     @Test
