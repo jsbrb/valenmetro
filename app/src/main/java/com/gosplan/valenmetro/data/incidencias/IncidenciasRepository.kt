@@ -134,16 +134,24 @@ open class IncidenciasRepository(
     /**
      * Classifies raw incidencias into global banner and per-stop lists.
      *
-     * Before classification, the raw list is preprocessed to drop content-less
-     * noise ([isContentNoise]) and merge near-duplicates by composite signature
-     * ([deduplicateIncidencias]). Each remaining incidencia is then routed with
-     * [classifyIncidencia] based on the active stop's lines.
+     * Before classification, the raw list is preprocessed in this fixed order:
+     * 1. [isContentNoise] drops content-less entries (blank text AND no types).
+     * 2. [isWeatherNoise] drops non-service weather alerts that are not RED-level
+     *    (service disruptions are rescued first; runs before dedup so a weather
+     *    item can never win a dedup slot over a real incident).
+     * 3. [deduplicateIncidencias] merges near-duplicates by composite signature.
+     *
+     * Each remaining incidencia is then routed with [classifyIncidencia] based on
+     * the active stop's lines.
      */
     private fun classify(
         raw: List<Incidencia>,
         activeStopLines: Set<String>
     ): IncidenciasDisplay {
-        val presentable = raw.filterNot(::isContentNoise).let(::deduplicateIncidencias)
+        val presentable = raw
+            .filterNot(::isContentNoise)
+            .filterNot(::isWeatherNoise)
+            .let(::deduplicateIncidencias)
         val globalBanner = mutableListOf<Incidencia>()
         val perStop = mutableListOf<Incidencia>()
 
