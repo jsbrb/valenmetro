@@ -25,6 +25,7 @@ import androidx.lifecycle.lifecycleScope
 import com.gosplan.valenmetro.data.TrainRepository
 import com.gosplan.valenmetro.data.incidencias.IncidenciasDisplay
 import com.gosplan.valenmetro.data.incidencias.IncidenciasRepository
+import com.gosplan.valenmetro.data.incidencias.buildIncidenciaDisplayText
 import com.gosplan.valenmetro.model.Incidencia
 import com.gosplan.valenmetro.model.Stop
 import com.gosplan.valenmetro.model.Train
@@ -850,17 +851,10 @@ class MainActivity : AppCompatActivity() {
      * @param isGlobal   true for the global banner (prefix "AVISO"), false for per-stop.
      */
     private fun createIncidenciaTextView(incidencia: Incidencia, isGlobal: Boolean): TextView {
-        val linesLabel = incidencia.affectedLines.joinToString(" ")
-        val typesLabel = incidencia.incidentTypes.joinToString(", ").uppercase()
         val prefix = getString(
             if (isGlobal) R.string.incidencias_global_prefix else R.string.incidencias_stop_prefix
         )
-
-        val displayText = buildString {
-            append(prefix)
-            if (linesLabel.isNotEmpty()) append(" ").append(linesLabel)
-            if (typesLabel.isNotEmpty()) append(" \u2014 ").append(typesLabel)
-        }
+        val displayText = buildIncidenciaDisplayText(prefix, incidencia)
 
         return TextView(this).apply {
             text = displayText

@@ -134,17 +134,20 @@ open class IncidenciasRepository(
     /**
      * Classifies raw incidencias into global banner and per-stop lists.
      *
-     * Uses [classifyIncidencia] to determine the display category for each
-     * incident based on the active stop's lines.
+     * Before classification, the raw list is preprocessed to drop content-less
+     * noise ([isContentNoise]) and merge near-duplicates by composite signature
+     * ([deduplicateIncidencias]). Each remaining incidencia is then routed with
+     * [classifyIncidencia] based on the active stop's lines.
      */
     private fun classify(
         raw: List<Incidencia>,
         activeStopLines: Set<String>
     ): IncidenciasDisplay {
+        val presentable = raw.filterNot(::isContentNoise).let(::deduplicateIncidencias)
         val globalBanner = mutableListOf<Incidencia>()
         val perStop = mutableListOf<Incidencia>()
 
-        for (incidencia in raw) {
+        for (incidencia in presentable) {
             when (classifyIncidencia(incidencia, activeStopLines)) {
                 IncidenciaDisplay.GLOBAL_BANNER -> globalBanner.add(incidencia)
                 IncidenciaDisplay.PER_STOP -> perStop.add(incidencia)
