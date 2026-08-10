@@ -1,0 +1,77 @@
+name: Release
+
+# CD (Continuous Deployment): construye el AAB firmado y lo sube a Google Play.
+#
+# ⚠️ ESTE WORKFLOW NO FUNCIONARÁ HASTA CONFIGURAR LOS SECRETS (ver
+#    docs_propios/setup-cicd-secrets.md). Está preparado para cuando se
+#    resuelva el keystore (reset de upload key o recuperación del .jks).
+#
+# Se dispara:
+#  - Al crear/pushear un tag que empiece por 'v' (ej. v2.4.1).
+#  - Manualmente desde la pestaña Actions (eligiendo el track de Play).
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      track:
+        description: 'Track de Play Console (internal / beta / production)'
+        required: false
+        default: 'internal'
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # El keystore se guarda como secret en base64 y se decodifica a un
+      # archivo temporal del runner ($RUNNER_TEMP se destruye al acabar el job).
+      - name: Decodificar keystore
+        run: |
+          echo "${{ secrets.SIGNING_KEYSTORE }}" | base64 -d > $RUNNER_TEMP/valenmetro.jks
+
+      # keystore.properties temporal apuntando al keystore decodificado.
+      # app/build.gradle.kts signingConfigs.release lo lee igual que en local.
+      # (GitHub enmascara los secrets en los logs automáticamente.)
+      - name: Crear keystore.properties
+        run: |
+          cat > keystore.properties <<EOF
+          storeFile=$RUNNER_TEMP/valenmetro.jks
+          storePassword=${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
+          keyAlias=${{ secrets.SIGNING_KEY_ALIAS }}
+          keyPassword=${{ secrets.SIGNING_KEY_PASSWORD }}
+          EOF
+
+      # Construye el AAB firmado (lee keystore.properties recién creado).
+      - name: Build release AAB
+        run: ./gradlew bundleRelease
+
+      # Sube el AAB a Google Play Console usando la service account.
+      - name: Subir a Play Console
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.gosplan.valenmetro
+          releaseFiles: app/build/outputs/bundle/release/app-release.aab
+          track: ${{ github.event.inputs.track || 'internal' }}
+          status: completed
+
+      # También deja el AAB como artifact descargable (por si quieres inspeccionarlo).
+      - name: Subir AAB como artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-aab
+          path: app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
