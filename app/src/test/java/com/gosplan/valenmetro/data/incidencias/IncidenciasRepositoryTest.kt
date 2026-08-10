@@ -1,6 +1,7 @@
 package com.gosplan.valenmetro.data.incidencias
 
 import com.google.common.truth.Truth.assertThat
+import com.gosplan.valenmetro.model.AiClassification
 import com.gosplan.valenmetro.model.Incidencia
 import com.gosplan.valenmetro.network.MetroApi
 import com.gosplan.valenmetro.network.MetroApiError
@@ -306,6 +307,114 @@ class IncidenciasRepositoryTest {
 
         assertThat(display.globalBanner).hasSize(1)
         assertThat(display.perStop).hasSize(1)
+    }
+
+    // ─── Weather-noise pipeline (filter runs between content-noise and dedup) ──
+    // Each fixture uses DISTINCT text so composite signatures cannot collide.
+    // Drives classify() via the cache-hit path (cache.getCached()).
+
+    @Test
+    fun `non-RED weather alert is dropped before reaching GLOBAL_BANNER`() = runTest {
+        every { cache.isExpired() } returns false
+        every { cache.getCached() } returns listOf(
+            // WEATHER (PRIMARY isIncident=false): would be GLOBAL_BANNER via ≥3 lines,
+            // but the weather-noise filter drops it before classification.
+            Incidencia(
+                active = true, stopped = false, delayed = false,
+                affectedLines = listOf("L1", "L2", "L3", "L4"), incidentTypes = emptyList(),
+                text = "Alerta naranja por tormentas generalizada en zona norte",
+                sources = emptyList(), startTimestamp = null,
+                aiClassification = AiClassification(isIncident = false)
+            ),
+            // REAL GLOBAL via stopped: rescue keeps it, classified as GLOBAL_BANNER.
+            Incidencia(
+                active = true, stopped = true, delayed = false,
+                affectedLines = listOf("L1"), incidentTypes = emptyList(),
+                text = "Servicio interrumpido real en L1", sources = emptyList(),
+                startTimestamp = null
+            )
+        )
+
+        val repo = IncidenciasRepository(api, cache)
+        val display = repo.getIncidencias(setOf("1"))
+
+        assertThat(display.globalBanner).hasSize(1) // only the real stopped one
+        assertThat(display.globalBanner[0].text).isEqualTo("Servicio interrumpido real en L1")
+        assertThat(display.perStop).isEmpty()
+    }
+
+    @Test
+    fun `weather noise is dropped before dedup so a same-signature real item survives`() = runTest {
+        // Proves ordering: weather filter runs BEFORE dedup. Both items share the
+        // same composite signature (same startTimestamp + same line). Put the
+        // WEATHER item FIRST so dedup-keeps-first would otherwise pick it.
+        every { cache.isExpired() } returns false
+        every { cache.getCached() } returns listOf(
+            // WEATHER FIRST (PRIMARY isIncident=false) — same signature as the real one.
+            Incidencia(
+                active = true, stopped = false, delayed = false,
+                affectedLines = listOf("L1"), incidentTypes = emptyList(),
+                text = "Alerta naranja por lluvia en zona sur", sources = emptyList(),
+                startTimestamp = "2026-08-10T07:00:00Z",
+                aiClassification = AiClassification(isIncident = false)
+            ),
+            // REAL SECOND — same timestamp + L1 → identical signature; rescued by types.
+            Incidencia(
+                active = true, stopped = false, delayed = false,
+                affectedLines = listOf("L1"), incidentTypes = listOf("Retrasos"),
+                text = "Retraso real por obras puntuales", sources = emptyList(),
+                startTimestamp = "2026-08-10T07:00:00Z"
+            )
+        )
+
+        val repo = IncidenciasRepository(api, cache)
+        val display = repo.getIncidencias(setOf("1"))
+
+        // If dedup ran first it would keep the weather item and the filter would
+        // then drop it → 0. Correct order (filter first) keeps the real one → 1.
+        assertThat(display.perStop).hasSize(1)
+        assertThat(display.perStop[0].text).isEqualTo("Retraso real por obras puntuales")
+    }
+
+    @Test
+    fun `service incidencia with weather text passes the filter unchanged`() = runTest {
+        every { cache.isExpired() } returns false
+        every { cache.getCached() } returns listOf(
+            // Service disruption (types non-empty) whose text mentions weather.
+            // The rescue keeps it; classification must receive it unchanged.
+            Incidencia(
+                active = true, stopped = false, delayed = false,
+                affectedLines = listOf("L1"), incidentTypes = listOf("Retrasos"),
+                text = "Retrasos por tormenta en la línea metro", sources = emptyList(),
+                startTimestamp = null
+            )
+        )
+
+        val repo = IncidenciasRepository(api, cache)
+        val display = repo.getIncidencias(setOf("1"))
+
+        assertThat(display.perStop).hasSize(1)
+        assertThat(display.perStop[0].text).isEqualTo("Retrasos por tormenta en la línea metro")
+    }
+
+    @Test
+    fun `non-weather incidencia passes the filter unchanged`() = runTest {
+        every { cache.isExpired() } returns false
+        every { cache.getCached() } returns listOf(
+            // Plain incidencia: no service flags, no weather text, null aiClassification.
+            Incidencia(
+                active = true, stopped = false, delayed = false,
+                affectedLines = listOf("L5"), incidentTypes = emptyList(),
+                text = "Aviso genérico de tráfico en L5", sources = emptyList(),
+                startTimestamp = null
+            )
+        )
+
+        val repo = IncidenciasRepository(api, cache)
+        val display = repo.getIncidencias(setOf("5"))
+
+        assertThat(display.perStop).hasSize(1)
+        assertThat(display.perStop[0].text).isEqualTo("Aviso genérico de tráfico en L5")
     }
 
     // ─── getCachedIncidencias ─────────────────────────────────────────────
