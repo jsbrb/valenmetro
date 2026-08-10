@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.4.1] - 2026-08-10
+
+### Added
+- Filtro de alertas meteorológicas: las incidencias no relevantes para el servicio de metro (tormentas, olas de calor) ya no se muestran, salvo alertas AEMET de nivel ROJA. Las incidencias de servicio (retrasos, obras, problemas técnicos, circulación interrumpida) se preservan siempre
+- Deduplicación de incidencias: las alertas duplicadas se fusionan por firma compuesta (timestamp + líneas afectadas), preservando el orden de aparición
+- Renderizado del texto descriptivo de cada incidencia (`text` del API) cuando no hay categoría estructurada (`incident_types`)
+- `docs/TECHNICAL_CONTEXT.md`: memoria técnica acumulativa del proyecto dentro del repositorio
+
+### Fixed
+- Avisos de incidencias vacíos (solo números de línea sin explicación): ahora cada aviso muestra una descripción legible
+- Avisos de incidencias repetidos: la misma alerta ya no aparece varias veces
+- Las alertas meteorológicas dejaron de ocupar toda la pantalla del banner global
+
+### Technical
+- `ai_classification.is_incident` del API se usa como señal primaria de filtrado meteorológico (verificado en vivo: ya no es siempre `null`; poblado para alertas vía `/v2/incidencias`, `null` en `/incidencias/parse`)
+- Detección bilingüe (castellano + valencià) de niveles AEMET (NARANJA/AMARILLA/VERDE/ROJA/VERMELLA) vía regex
+- KDoc de `Incidencia.kt` e `IncidenciasV2Dto.kt` corregido: `ai_classification` ya no es «siempre null»
+- Cobertura de tests: 132 → 148 tests unitarios JVM
+
 ## [2.4.0] - 2026-08-03
 
 ### Added
