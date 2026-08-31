@@ -10,14 +10,19 @@ import kotlinx.serialization.Serializable
  * no serialization annotations — DTO-to-domain mapping happens in the
  * networking layer (Phase 2).
  *
- * ## Phase 0 discovery (CRITICAL)
+ * ## Phase 0 discovery (revised after live-API verification)
  *
  * The original design assumed `ai_classification` would be populated and used
- * it as the primary classification signal. Live API verification proved that
- * `ai_classification` is ALWAYS null in production, `severity` is always 0,
- * and `affected_stops` is always null. See:
- * - [discovery/metroapi-incidencias-dto]
- * - [classifyIncidencia] for the revised classification strategy
+ * it as the primary classification signal. A first live-API check concluded it
+ * was always null; a later verification (#1562, #1563) showed `ai_classification`
+ * is in fact populated for SOME `/v2/incidencias` weather alerts (notably
+ * `is_incident`), while remaining null on the `/incidencias/parse` path and for
+ * unclassified items (e.g. AMARILLO level sample 10955308). `is_incident` is now
+ * read as the PRIMARY weather signal by
+ * [com.gosplan.valenmetro.data.incidencias.isWeatherAlert]. `severity` is
+ * typically 0 and `affected_stops` null. See:
+ * - [discovery/metroapi-incidencias-dto], [discovery/incidencias-dto-mapper-service-fields]
+ * - [classifyIncidencia] for the line-based classification strategy
  *
  * @property active           Whether this incidencia is currently in effect.
  * @property stopped          Whether service is fully interrupted on affected lines.
@@ -30,8 +35,11 @@ import kotlinx.serialization.Serializable
  * @property text             Full incident description (bilingual valencià/castellano).
  * @property sources          Data sources (e.g. "Twitter", "FGV").
  * @property startTimestamp   When the incident started (ISO string).
- * @property aiClassification Kept nullable for forward compatibility. NEVER used
- *                            in business logic — always null in production today.
+ * @property aiClassification Kept nullable. `isIncident` is read by
+ *                            [com.gosplan.valenmetro.data.incidencias.isWeatherAlert]
+ *                            as the PRIMARY weather signal when populated (some
+ *                            `/v2/incidencias` weather alerts); null on the
+ *                            `/incidencias/parse` path and for unclassified items.
  * @property sourceEndpoint  Which MetroAPI endpoint produced this incident, set
  *                            by [com.gosplan.valenmetro.data.incidencias.IncidenciasRepository]
  *                            right after mapping: `"V2"` (primary
@@ -57,13 +65,14 @@ data class Incidencia(
 )
 
 /**
- * Forward-compatible container for AI classification data.
+ * Container for AI classification data.
  *
- * MetroAPI exposes this field but populates it with null in production.
- * The structure is retained so that if the API starts emitting real data,
- * the DTO deserialization will not break. Business logic MUST NOT depend on
- * any field here — see [classifyIncidencia] for the revised classification
- * that relies on `stopped` / `affectedLines` instead.
+ * MetroAPI populates `is_incident` for some `/v2/incidencias` weather alerts
+ * (e.g. sample 10955288); [isIncident] is read by
+ * [com.gosplan.valenmetro.data.incidencias.isWeatherAlert] as the PRIMARY
+ * weather signal. It remains null on the `/incidencias/parse` path and for
+ * unclassified items (e.g. AMARILLO level sample 10955308). The remaining
+ * fields are retained for forward compatibility in case the API emits them.
  */
 @Serializable
 data class AiClassification(

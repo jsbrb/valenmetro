@@ -18,12 +18,14 @@ import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.gosplan.valenmetro.data.TrainRepository
 import com.gosplan.valenmetro.data.incidencias.IncidenciasDisplay
 import com.gosplan.valenmetro.data.incidencias.IncidenciasRepository
+import com.gosplan.valenmetro.data.incidencias.buildIncidenciaDisplayText
 import com.gosplan.valenmetro.model.Incidencia
 import com.gosplan.valenmetro.model.Stop
 import com.gosplan.valenmetro.model.Train
@@ -134,6 +136,8 @@ class MainActivity : AppCompatActivity() {
 
         // Keep screen on — this is a station display
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+
+        enableEdgeToEdge()
 
         setContentView(R.layout.activity_main)
 
@@ -865,21 +869,10 @@ class MainActivity : AppCompatActivity() {
      * @param isGlobal   true for the global banner (prefix "AVISO"), false for per-stop.
      */
     private fun createIncidenciaTextView(incidencia: Incidencia, isGlobal: Boolean): TextView {
-        val linesLabel = incidencia.affectedLines.joinToString(" ")
-        val typesLabel = incidencia.incidentTypes.joinToString(", ").uppercase()
         val prefix = getString(
             if (isGlobal) R.string.incidencias_global_prefix else R.string.incidencias_stop_prefix
         )
-
-        val displayText = buildString {
-            append(prefix)
-            if (linesLabel.isNotEmpty()) append(" ").append(linesLabel)
-            if (typesLabel.isNotEmpty()) append(" \u2014 ").append(typesLabel)
-            // Full bilingual description from the API. Shown on its own visual
-            // block with a " | " separator so it never leaves a dangling em
-            // dash when typesLabel is empty (e.g. "AVISO L1 L2 L7 | <text>").
-            if (incidencia.text.isNotBlank()) append(" | ").append(incidencia.text)
-        }
+        val displayText = buildIncidenciaDisplayText(prefix, incidencia)
 
         return TextView(this).apply {
             text = displayText

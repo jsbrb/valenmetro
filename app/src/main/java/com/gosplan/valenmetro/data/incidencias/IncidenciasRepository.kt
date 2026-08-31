@@ -140,23 +140,43 @@ open class IncidenciasRepository(
     /**
      * Classifies raw incidencias into global banner and per-stop lists.
      *
-     * Uses [classifyDetailed] to determine the display category for each
-     * incident based on the active stop's lines, and records the raw incident
-     * plus its decision code in the [auditLogger] before routing it.
+     * Before classification, the raw list is preprocessed in this fixed order:
+     * 1. [isContentNoise] drops content-less entries (blank text AND no types).
+     * 2. [isWeatherNoise] drops non-service weather alerts that are not RED-level
+     *    (service disruptions are rescued first; runs before dedup so a weather
+     *    item can never win a dedup slot over a real incident).
+     * 3. [deduplicateIncidencias] merges near-duplicates by composite signature.
+     *
+     * Every RAW incident is recorded in the [auditLogger] — with the decision
+     * code from [classifyDetailed] and its source-endpoint provenance — before
+     * routing. The audit covers everything received, including items the
+     * preprocessing filters out. Each remaining (presentable) incidencia is then
+     * routed with [classifyIncidencia] based on the active stop's lines.
      */
     private fun classify(
         raw: List<Incidencia>,
         activeStopLines: Set<String>
     ): IncidenciasDisplay {
+        val presentable = raw
+            .filterNot(::isContentNoise)
+            .filterNot(::isWeatherNoise)
+            .let(::deduplicateIncidencias)
         val globalBanner = mutableListOf<Incidencia>()
         val perStop = mutableListOf<Incidencia>()
 
+        // Audit pass over the RAW list, outside the presentable loop: the audit
+        // log is the provenance record of EVERYTHING received, including items
+        // the quality pipeline filters out. Decision codes come from
+        // [classifyDetailed] (the classifier's answer had the item been shown).
+        // Failures are swallowed inside the logger, so this can never break
+        // classification.
         for (incidencia in raw) {
             val result = classifyDetailed(incidencia, activeStopLines)
-            // Audit the raw incident and its decision. Failures are swallowed
-            // inside the logger, so this can never break classification.
             auditLogger.log(incidencia, result.decision, incidencia.sourceEndpoint)
-            when (result.display) {
+        }
+
+        for (incidencia in presentable) {
+            when (classifyIncidencia(incidencia, activeStopLines)) {
                 IncidenciaDisplay.GLOBAL_BANNER -> globalBanner.add(incidencia)
                 IncidenciaDisplay.PER_STOP -> perStop.add(incidencia)
                 IncidenciaDisplay.HIDDEN -> { /* skip */ }

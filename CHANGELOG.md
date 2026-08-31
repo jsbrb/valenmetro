@@ -1,5 +1,35 @@
 # Changelog
 
+## [2.4.1] - 2026-08-10
+
+### Added
+- `docs/TECHNICAL_CONTEXT.md`: memoria técnica acumulativa del proyecto dentro del repositorio
+
+### Fixed
+- Avisos de incidencias vacíos (solo números de línea sin explicación): ahora cada aviso muestra su descripción legible (`text` del API) cuando no hay categoría estructurada (`incident_types`)
+- Avisos de incidencias repetidos: la misma alerta ya no aparece varias veces (deduplicación por firma compuesta timestamp + líneas afectadas)
+- Alertas meteorológicas irrelevantes (tormentas, olas de calor) dejaron de ocupar la pantalla: se filtran salvo alertas AEMET de nivel ROJA. Las incidencias de servicio (retrasos, obras, problemas técnicos, circulación interrumpida) se preservan siempre
+
+### Technical
+- `ai_classification.is_incident` del API se usa como señal primaria de filtrado meteorológico (verificado en vivo: ya no es siempre `null`; poblado para alertas vía `/v2/incidencias`, `null` en `/incidencias/parse`)
+- Detección bilingüe (castellano + valencià) de niveles AEMET (NARANJA/AMARILLA/VERDE/ROJA/VERMELLA) vía regex
+- KDoc de `Incidencia.kt` e `IncidenciasV2Dto.kt` corregido: `ai_classification` ya no es «siempre null»
+- Cobertura de tests: 132 → 148 tests unitarios JVM
+
+## [2.4.0] - 2026-08-03
+
+### Added
+- Vista de extremo a extremo (edge-to-edge) en Android 15+: el contenido se extiende bajo las barras del sistema gestionando los insets correctamente
+- Rotación permitida en la pantalla de información (InfoActivity); la pantalla principal sigue bloqueada en vertical
+
+### Changed
+- Material Components actualizado de 1.11.0 a 1.12.0 para eliminar el uso de APIs obsoletas de color de barra de estado/navegación
+- Activada la optimización R8 y la reducción de recursos en la build de release (APK de 8,82 MB a 2,88 MB, −67 %)
+
+### Technical
+- Regla ProGuard `-dontwarn org.slf4j.impl.StaticLoggerBinder` para desbloquear la minificación con Ktor/slf4j
+- Dependencia `androidx.activity:activity-ktx:1.8.2` para `enableEdgeToEdge()`
+
 ## [2.3.0] - 2026-07-25
 
 ### Added
