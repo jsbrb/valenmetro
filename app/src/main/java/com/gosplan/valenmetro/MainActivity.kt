@@ -9,6 +9,8 @@ import android.text.TextWatcher
 import android.view.View
 import android.view.WindowManager
 import android.view.animation.AnimationUtils
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import android.view.inputmethod.InputMethodManager
@@ -18,24 +20,25 @@ import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
-import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
-import com.gosplan.valenmetro.data.TrainRepository
+import androidx.lifecycle.repeatOnLifecycle
 import com.gosplan.valenmetro.data.incidencias.IncidenciasDisplay
-import com.gosplan.valenmetro.data.incidencias.IncidenciasRepository
 import com.gosplan.valenmetro.data.incidencias.buildIncidenciaDisplayText
 import com.gosplan.valenmetro.model.Incidencia
 import com.gosplan.valenmetro.model.Stop
 import com.gosplan.valenmetro.model.Train
 import com.gosplan.valenmetro.model.TrainResult
-import kotlinx.coroutines.Dispatchers
+import com.gosplan.valenmetro.ui.IncidenciasUiState
+import com.gosplan.valenmetro.ui.MainViewModel
+import com.gosplan.valenmetro.ui.TrainUiState
+import com.gosplan.valenmetro.ui.formatMinutes
+import com.gosplan.valenmetro.ui.resolveRouteColor
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.text.Collator
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -43,6 +46,10 @@ import java.util.Locale
 /**
  * Main activity. Displays upcoming metro trains at the selected station
  * in a retro LED panel style, with real-time data from MetroAPI when available.
+ *
+ * Rendering and dialogs live here; state and polling live in [MainViewModel],
+ * so both survive rotation and the polling lifecycle follows this activity's
+ * lifecycle (zero network calls while backgrounded).
  *
  * Key features:
  * - Keeps screen on while active (like a real station display)
@@ -60,52 +67,30 @@ class MainActivity : AppCompatActivity() {
         private const val PREFS_NAME = "metro_torrent_prefs"
         private const val PREF_STOP_ID = "selected_stop_id"
         private const val PREF_STOP_NAME = "selected_stop_name"
+    }
 
-        /** Previsions refresh interval (spec: 60–90s window, 75s = midpoint). */
-        private const val PREVISIONS_REFRESH_MS = 75_000L
-
-        /** Incidencias refresh interval (spec: 120s, matches cache TTL). */
-        private const val INCIDENCIAS_REFRESH_MS = 120_000L
-
-        private const val MAX_TRAINS = 10
-
-        /**
-         * Static line → hex-color map for resolving badge colors on real-time
-         * trains, which carry no route color from the API.
-         * Mirrors GTFS routes.txt official FGV colors.
-         */
-        private val LINE_COLORS = mapOf(
-            "1" to "E3AD43",
-            "2" to "D2438C",
-            "3" to "C31F3D",
-            "4" to "054F8C",
-            "5" to "008D62",
-            "6" to "8466A9",
-            "7" to "DA852C",
-            "8" to "39B4C9",
-            "9" to "A47852",
-            "10" to "1B3967"
+    private val viewModel: MainViewModel by viewModels {
+        MainViewModel.factory(
+            AppContainer.createTrainRepository(applicationContext),
+            AppContainer.createIncidenciasRepository(applicationContext)
         )
     }
 
-    private lateinit var repository: TrainRepository
-    private var incidenciasRepository: IncidenciasRepository? = null
-
-    private var refreshJob: Job? = null
-    private var incidenciasJob: Job? = null
     private var clockJob: Job? = null
     private var countdownJob: Job? = null
-    private var isDataLoaded = false
 
     /** Last real-time result — the source of truth for the client-side countdown. */
     private var lastRealTimeResult: TrainResult.RealTime? = null
 
-    // Station selection
-    private var currentStopId: Int = NO_STATION
+    // Station list delivered by the ViewModel — used by the selector dialog.
     private var stops: List<Stop> = emptyList()
 
-    /** Line codes serving the current stop — used for incidencias classification. */
-    private var activeStopLines: Set<String> = emptySet()
+    /** Cached render inputs so a theme change can re-render without refetching. */
+    private var lastTrainResult: TrainResult? = null
+    private var lastIncidenciasDisplay: IncidenciasDisplay? = null
+
+    /** Guard so the forced station selector is auto-opened at most once per instance. */
+    private var selectorAutoShown = false
 
     // Theme — lateinit because getSharedPreferences requires Activity base context
     // which is not available during construction (before attachBaseContext)
@@ -155,11 +140,6 @@ class MainActivity : AppCompatActivity() {
         // Load theme colors
         themeColors = ThemeManager.getColors(this)
 
-        // Restore last selected station from SharedPreferences
-        val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
-        currentStopId = prefs.getInt(PREF_STOP_ID, NO_STATION)
-        val savedStopName = prefs.getString(PREF_STOP_NAME, null)
-
         // Bind views
         clockDisplay = findViewById(R.id.clockDisplay)
         stationName = findViewById(R.id.stationName)
@@ -180,18 +160,19 @@ class MainActivity : AppCompatActivity() {
         incidenciasBanner = findViewById(R.id.incidenciasBanner)
         stopIncidencia = findViewById(R.id.stopIncidencia)
 
+        // Restore last selected station name from SharedPreferences.
+        // The id itself is state-owned by the ViewModel's caller contract:
+        // reselection restores it via the same prefs.
+        val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+        val savedStopId = prefs.getInt(PREF_STOP_ID, NO_STATION)
+        val savedStopName = prefs.getString(PREF_STOP_NAME, null)
+
         // Set restored station name or prompt to select
-        stationName.text = if (currentStopId != NO_STATION && savedStopName != null) {
+        stationName.text = if (savedStopId != NO_STATION && savedStopName != null) {
             savedStopName.uppercase()
         } else {
             getString(R.string.tap_to_select_station)
         }
-
-        // Wire repositories via manual DI container.
-        // When ENABLE_METROAPI is false, remote=null and incidenciasRepository=null —
-        // the app behaves identically to the pre-integration offline version.
-        repository = AppContainer.createTrainRepository(this)
-        incidenciasRepository = AppContainer.createIncidenciasRepository(this)
 
         // Station selector: tapping the station name opens a dropdown
         findViewById<LinearLayout>(R.id.stationNameContainer).setOnClickListener { showStationSelector() }
@@ -217,31 +198,12 @@ class MainActivity : AppCompatActivity() {
         val blinkAnim = AnimationUtils.loadAnimation(this, R.anim.blink)
         personalMessage.startAnimation(blinkAnim)
 
-        // Load GTFS data in background, then start auto-refresh
-        lifecycleScope.launch {
-            showLoading()
-            withContext(Dispatchers.IO) {
-                repository.loadData()
-                val spanishCollator = Collator.getInstance(Locale("es", "ES")).apply { strength = Collator.PRIMARY }
-                stops = repository.getStops().sortedWith(compareBy(spanishCollator) { it.name })
-
-                // Pre-compute which lines serve the saved stop for incidencias classification
-                if (currentStopId != NO_STATION) {
-                    activeStopLines = repository.getLinesForStop(currentStopId)
-                }
-            }
-            isDataLoaded = true
-            if (currentStopId == NO_STATION) {
-                trainListContainer.removeAllViews()
-                statusMessage.visibility = View.VISIBLE
-                statusMessage.text = getString(R.string.select_station_prompt)
-                lastUpdate.text = ""
-                showStationSelector()
-            } else {
-                refreshTrainList()
-                startAutoRefresh()
-            }
+        // Observe ViewModel state and kick off the initial GTFS load
+        observeViewModel()
+        if (savedStopId != NO_STATION) {
+            viewModel.selectStop(savedStopId)
         }
+        viewModel.start()
     }
 
     override fun onResume() {
@@ -255,18 +217,76 @@ class MainActivity : AppCompatActivity() {
         }
 
         startClock()
-        if (isDataLoaded) {
-            refreshTrainList()
-            startAutoRefresh()
-        }
+        viewModel.onVisible()
     }
 
     override fun onPause() {
         super.onPause()
-        refreshJob?.cancel()
-        incidenciasJob?.cancel()
         clockJob?.cancel()
         countdownJob?.cancel()
+        viewModel.onHidden()
+    }
+
+    // ── ViewModel observation ───────────────────────────────────────────
+
+    /**
+     * Collects ViewModel state while the activity is at least STARTED.
+     * Collection restarts on every lifecycle re-entry (rotation, return from
+     * background), re-rendering from the current state — the ViewModel's
+     * StateFlows always replay the latest value.
+     */
+    private fun observeViewModel() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { viewModel.trainState.collect { renderTrainState(it) } }
+                launch { viewModel.incidenciasState.collect { renderIncidenciasUi(it) } }
+                launch { viewModel.stops.collect { stops = it } }
+            }
+        }
+    }
+
+    /**
+     * Maps [TrainUiState] onto the screen.
+     */
+    private fun renderTrainState(state: TrainUiState) {
+        when (state) {
+            is TrainUiState.Loading -> showLoading()
+            is TrainUiState.NoStationSelected -> {
+                trainListContainer.removeAllViews()
+                statusMessage.visibility = View.VISIBLE
+                statusMessage.text = getString(R.string.select_station_prompt)
+                lastUpdate.text = ""
+                provenanceIndicator.visibility = View.GONE
+                lastTrainResult = null
+                // Auto-open the (non-cancelable) selector once per instance,
+                // matching the previous first-launch behavior. Reads the
+                // StateFlow snapshot — the local collector may not have run yet.
+                if (!selectorAutoShown && viewModel.stops.value.isNotEmpty()) {
+                    selectorAutoShown = true
+                    showStationSelector()
+                }
+            }
+            is TrainUiState.Data -> {
+                lastTrainResult = state.result
+                updateUI(state.result)
+            }
+        }
+    }
+
+    /**
+     * Maps [IncidenciasUiState] onto the banner and per-stop sections.
+     */
+    private fun renderIncidenciasUi(state: IncidenciasUiState) {
+        when (state) {
+            is IncidenciasUiState.Disabled -> {
+                incidenciasBanner.visibility = View.GONE
+                stopIncidencia.visibility = View.GONE
+            }
+            is IncidenciasUiState.Active -> {
+                lastIncidenciasDisplay = state.display
+                renderIncidencias(state.display)
+            }
+        }
     }
 
     // ── Theme ──────────────────────────────────────────────────────────
@@ -347,7 +367,10 @@ class MainActivity : AppCompatActivity() {
                     ThemeManager.saveTheme(this@MainActivity, theme)
                     this@MainActivity.themeColors = ThemeManager.getColors(this@MainActivity)
                     applyTheme()
-                    refreshTrainList()
+                    // Re-render from cached ViewModel state — a theme change
+                    // is purely visual and needs no network refetch.
+                    lastTrainResult?.let { updateUI(it) }
+                    lastIncidenciasDisplay?.let { renderIncidencias(it) }
                     dialog?.dismiss()
                 }
             }
@@ -374,79 +397,12 @@ class MainActivity : AppCompatActivity() {
         dialog.show()
     }
 
-    // ── Data Loading ────────────────────────────────────────────────────
-
-    private fun refreshTrainList() {
-        if (!isDataLoaded) return
-
-        if (currentStopId == NO_STATION) {
-            trainListContainer.removeAllViews()
-            statusMessage.visibility = View.VISIBLE
-            statusMessage.text = getString(R.string.select_station_prompt)
-            lastUpdate.text = ""
-            provenanceIndicator.visibility = View.GONE
-            return
-        }
-
-        lifecycleScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                repository.getNextTrains(currentStopId, MAX_TRAINS)
-            }
-            updateUI(result)
-        }
-    }
-
-    private fun startAutoRefresh() {
-        refreshJob?.cancel()
-        refreshJob = lifecycleScope.launch {
-            while (true) {
-                delay(PREVISIONS_REFRESH_MS)
-                refreshTrainList()
-            }
-        }
-
-        // Start incidencias refresh alongside previsions
-        startIncidenciasRefresh()
-    }
-
-    /**
-     * Starts the incidencias refresh loop (120s interval).
-     *
-     * No-ops when [incidenciasRepository] is null (feature flag off).
-     * Performs an immediate first fetch, then loops.
-     */
-    private fun startIncidenciasRefresh() {
-        val repo = incidenciasRepository ?: return
-
-        incidenciasJob?.cancel()
-        incidenciasJob = lifecycleScope.launch {
-            // Immediate first fetch
-            doIncidenciasRefresh(repo)
-            while (true) {
-                delay(INCIDENCIAS_REFRESH_MS)
-                doIncidenciasRefresh(repo)
-            }
-        }
-    }
-
-    /**
-     * Fetches classified incidencias and renders them.
-     *
-     * getIncidencias handles all internal errors (returns EMPTY on failure),
-     * so this method never throws.
-     */
-    private suspend fun doIncidenciasRefresh(repo: IncidenciasRepository) {
-        val display = withContext(Dispatchers.IO) {
-            repo.getIncidencias(activeStopLines)
-        }
-        renderIncidencias(display)
-    }
-
     // ── Station Selector ──────────────────────────────────────────────
 
     private fun showStationSelector() {
         if (stops.isEmpty()) return
 
+        val currentStopId = viewModel.selectedStopId.value
         val colors = themeColors
         val allStationNames = stops.map { it.name.uppercase() }
 
@@ -524,13 +480,12 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        // ── Station click: select, save, compute lines, and close ──
+        // ── Station click: select, save, and close ──
         listView.setOnItemClickListener { _, _, position, _ ->
             val selectedName = filteredNames[position]
             val indexInAll = allStationNames.indexOf(selectedName)
             if (indexInAll >= 0) {
                 val selected = stops[indexInAll]
-                currentStopId = selected.id
                 stationName.text = selected.name.uppercase()
 
                 // Persist selection so it survives app restart
@@ -540,21 +495,12 @@ class MainActivity : AppCompatActivity() {
                     .putString(PREF_STOP_NAME, selected.name)
                     .apply()
 
-                // Stop any running countdown from the previous station
+                // Stop any running countdown from the previous station; the
+                // ViewModel refresh will restart it when fresh data arrives.
                 stopCountdown()
 
-                // Recompute which lines serve this stop for incidencias classification,
-                // then refresh both previsions and incidencias
-                lifecycleScope.launch {
-                    activeStopLines = withContext(Dispatchers.IO) {
-                        repository.getLinesForStop(selected.id)
-                    }
-                    refreshTrainList()
-                    // Immediate incidencias refresh with new stop lines
-                    incidenciasRepository?.let { repo ->
-                        doIncidenciasRefresh(repo)
-                    }
-                }
+                // Recompute stop lines and refresh trains + incidencias
+                viewModel.selectStop(selected.id)
             }
             dialog.dismiss()
         }
@@ -713,20 +659,10 @@ class MainActivity : AppCompatActivity() {
 
         // Minutes remaining
         val minutes = rowLayout.findViewById<TextView>(R.id.minutes)
-        minutes.text = formatMinutes(train.minutes)
+        minutes.text = formatMinutes(train.minutes, getString(R.string.arriving))
         minutes.setTextColor(themeColors.primary)
 
         return rowLayout
-    }
-
-    /**
-     * Resolves the route color hex string for a train.
-     *
-     * GTFS data carries the color from routes.txt; real-time data does not,
-     * so we fall back to the static [LINE_COLORS] map by line number.
-     */
-    private fun resolveRouteColor(train: Train): String {
-        return train.routeColor.ifEmpty { LINE_COLORS[train.line] ?: "" }
     }
 
     /**
@@ -747,19 +683,6 @@ class MainActivity : AppCompatActivity() {
         return GradientDrawable().apply {
             setColor(color)
             cornerRadius = 4f
-        }
-    }
-
-    /**
-     * Formats minutes for display:
-     * - 0 min → ">>>" (train arriving now)
-     * - 1+ min → number
-     */
-    private fun formatMinutes(minutes: Int): String {
-        return if (minutes <= 0) {
-            getString(R.string.arriving)
-        } else {
-            minutes.toString()
         }
     }
 
@@ -803,10 +726,10 @@ class MainActivity : AppCompatActivity() {
      *
      * For each train: `remaining = train.seconds - elapsedSecondsSinceFetch`.
      * When remaining ≤ 0 the minutes field is set to 0, which triggers the
-     * existing [formatMinutes] ">>>" (arriving) display.
+     * [formatMinutes] ">>>" (arriving) display.
      *
      * Re-rendering the full list every second is acceptable because there are
-     * at most [MAX_TRAINS] rows and no RecyclerView is involved.
+     * at most 10 rows and no RecyclerView is involved.
      */
     private fun updateCountdownDisplay() {
         val result = lastRealTimeResult ?: return
