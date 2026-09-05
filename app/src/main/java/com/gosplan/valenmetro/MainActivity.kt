@@ -67,6 +67,9 @@ class MainActivity : AppCompatActivity() {
         private const val PREFS_NAME = "metro_torrent_prefs"
         private const val PREF_STOP_ID = "selected_stop_id"
         private const val PREF_STOP_NAME = "selected_stop_name"
+
+        /** Collapsed line count for incidencia texts; tap expands to full text. */
+        private const val INCIDENCIA_COLLAPSED_LINES = 5
     }
 
     private val viewModel: MainViewModel by viewModels {
@@ -788,6 +791,9 @@ class MainActivity : AppCompatActivity() {
      * Creates a styled TextView for a single incidencia, matching the retro
      * LED aesthetic with red text on a dark background.
      *
+     * Long texts are collapsed to [INCIDENCIA_COLLAPSED_LINES] lines with an
+     * ellipsis; tapping the view toggles the full text.
+     *
      * @param incidencia The incident to render.
      * @param isGlobal   true for the global banner (prefix "AVISO"), false for per-stop.
      */
@@ -805,8 +811,23 @@ class MainActivity : AppCompatActivity() {
             letterSpacing = 0.03f
             setPadding(8, 6, 8, 6)
             setBackgroundResource(R.color.incidencia_bg)
-            maxLines = 5
+            maxLines = INCIDENCIA_COLLAPSED_LINES
             ellipsize = android.text.TextUtils.TruncateAt.END
+            isClickable = true
+            setOnClickListener {
+                val expanded = maxLines == Int.MAX_VALUE
+                maxLines = if (expanded) INCIDENCIA_COLLAPSED_LINES else Int.MAX_VALUE
+                ellipsize = if (expanded) {
+                    android.text.TextUtils.TruncateAt.END
+                } else {
+                    null
+                }
+                announceForAccessibility(
+                    getString(
+                        if (expanded) R.string.incidencia_collapsed else R.string.incidencia_expanded
+                    )
+                )
+            }
         }
     }
 }

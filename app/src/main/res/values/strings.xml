@@ -45,4 +45,6 @@
     <string name="incidencias_global_prefix">⚠ AVISO</string>
     <string name="incidencias_stop_prefix">⚠</string>
     <string name="incidencias_affected_lines">Líneas afectadas: %1$s</string>
+    <string name="incidencia_expanded">Aviso expandido</string>
+    <string name="incidencia_collapsed">Aviso contraído</string>
 </resources>
