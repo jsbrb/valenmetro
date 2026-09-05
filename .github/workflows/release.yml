@@ -2,9 +2,8 @@ name: Release
 
 # CD (Continuous Deployment): construye el AAB firmado y lo sube a Google Play.
 #
-# ⚠️ ESTE WORKFLOW NO FUNCIONARÁ HASTA CONFIGURAR LOS SECRETS (ver
-#    docs_propios/setup-cicd-secrets.md). Está preparado para cuando se
-#    resuelva el keystore (reset de upload key o recuperación del .jks).
+# Requiere los 5 secrets configurados (ver docs_propios/setup-cicd-secrets.md).
+# Configurados por primera vez el 2026-09-05.
 #
 # Se dispara:
 #  - Al crear/pushear un tag que empiece por 'v' (ej. v2.4.1).
@@ -59,13 +58,14 @@ jobs:
         run: ./gradlew bundleRelease
 
       # Sube el AAB a Google Play Console usando la service account.
+      # (El input `tracks` reemplaza al deprecado `track` de la acción.)
       - name: Subir a Play Console
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: com.gosplan.valenmetro
           releaseFiles: app/build/outputs/bundle/release/app-release.aab
-          track: ${{ github.event.inputs.track || 'internal' }}
+          tracks: ${{ github.event.inputs.track || 'internal' }}
           status: completed
 
       # También deja el AAB como artifact descargable (por si quieres inspeccionarlo).
