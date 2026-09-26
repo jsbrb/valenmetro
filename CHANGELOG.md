@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- Crash al rotar a landscape: el `loadingSpinner` ahora existe en `layout-land/activity_main.xml` (faltaba desde el merge de `feature/loading-on-station-change`)
+
+### Technical
+- Test JVM de paridad de IDs entre layouts (`LayoutParityTest`): detecta automáticamente cuando un feature se agrega a una orientación pero no a la otra
+
 ## [2.4.1] - 2026-08-10
 
 ### Added
