@@ -1,6 +1,7 @@
 package com.gosplan.valenmetro.data.datasource
 
 import com.gosplan.valenmetro.data.StopIdMapper
+import com.gosplan.valenmetro.model.ErrorReason
 import com.gosplan.valenmetro.model.Stop
 import com.gosplan.valenmetro.model.TrainResult
 import com.gosplan.valenmetro.network.MetroApi
@@ -48,17 +49,17 @@ class RemoteMetroApiDataSource(
     override suspend fun getNextTrains(stopId: Int, limit: Int): TrainResult {
         // Step 1: Map GTFS stop_id → MetroAPI parada id
         val apiId = StopIdMapper.toApiId(stopId)
-            ?: return TrainResult.Error("No MetroAPI mapping for GTFS stop $stopId")
+            ?: return TrainResult.Error("No MetroAPI mapping for GTFS stop $stopId", ErrorReason.UNKNOWN)
 
         // Step 2: Health-check gate — is the station open with live data?
         val estado = api.getEstado(apiId)
 
         if (!estado.abierta) {
-            return TrainResult.Error("Station $apiId is closed (abierta=false)")
+            return TrainResult.Error("Station $apiId is closed (abierta=false)", ErrorReason.STATION_CLOSED)
         }
 
         if (estado.prediccionesCount <= 0) {
-            return TrainResult.Error("Station $apiId has no live predictions (count=0)")
+            return TrainResult.Error("Station $apiId has no live predictions (count=0)", ErrorReason.NO_DATA)
         }
 
         // Step 3: Fetch live predictions
@@ -66,7 +67,7 @@ class RemoteMetroApiDataSource(
         val trains = previsiones.toTrains().take(limit)
 
         return if (trains.isEmpty()) {
-            TrainResult.Error("No predictions returned for station $apiId")
+            TrainResult.Error("No predictions returned for station $apiId", ErrorReason.NO_DATA)
         } else {
             TrainResult.RealTime(trains)
         }

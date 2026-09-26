@@ -2,6 +2,7 @@ package com.gosplan.valenmetro.data.datasource
 
 import android.content.Context
 import com.gosplan.valenmetro.model.CalendarDate
+import com.gosplan.valenmetro.model.ErrorReason
 import com.gosplan.valenmetro.model.Route
 import com.gosplan.valenmetro.model.Stop
 import com.gosplan.valenmetro.model.Train
@@ -93,7 +94,7 @@ class LocalGtfsDataSource(private val context: Context) : TrainDataSource {
      */
     override suspend fun getNextTrains(stopId: Int, limit: Int): TrainResult {
         if (!isLoaded) {
-            return TrainResult.Error("GTFS data not loaded")
+            return TrainResult.Error("GTFS data not loaded", ErrorReason.NETWORK_ERROR)
         }
 
         val today = LocalDate.now()
@@ -107,7 +108,7 @@ class LocalGtfsDataSource(private val context: Context) : TrainDataSource {
             .toSet()
 
         if (activeServiceIds.isEmpty()) {
-            return TrainResult.Error("No active service for $todayStr")
+            return TrainResult.Error("No active service for $todayStr", ErrorReason.SERVICE_ENDED)
         }
 
         // Step 2: Get active trip_ids for those services
@@ -115,7 +116,7 @@ class LocalGtfsDataSource(private val context: Context) : TrainDataSource {
         val activeTripIds = activeTrips.map { it.id }.toSet()
 
         if (activeTripIds.isEmpty()) {
-            return TrainResult.Error("No active trips for $todayStr")
+            return TrainResult.Error("No active trips for $todayStr", ErrorReason.SERVICE_ENDED)
         }
 
         // Step 3: Stream stop_times for our stop and active trips
@@ -149,7 +150,7 @@ class LocalGtfsDataSource(private val context: Context) : TrainDataSource {
             .take(limit)
 
         return if (trains.isEmpty()) {
-            TrainResult.Error("No scheduled trains for stop $stopId")
+            TrainResult.Error("No scheduled trains for stop $stopId", ErrorReason.NO_DATA)
         } else {
             TrainResult.Scheduled(trains)
         }

@@ -29,6 +29,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.gosplan.valenmetro.data.incidencias.IncidenciasDisplay
 import com.gosplan.valenmetro.data.incidencias.buildIncidenciaDisplayText
+import com.gosplan.valenmetro.model.ErrorReason
 import com.gosplan.valenmetro.model.Incidencia
 import com.gosplan.valenmetro.model.Stop
 import com.gosplan.valenmetro.model.Train
@@ -587,7 +588,7 @@ class MainActivity : AppCompatActivity() {
      *
      * - [TrainResult.RealTime] → trains + green "EN VIVO" badge + starts client-side countdown
      * - [TrainResult.Scheduled] → trains + amber "PROGRAMADO" badge (stops countdown)
-     * - [TrainResult.Error] → "no trains" message + amber "PROGRAMADO" badge (stops countdown)
+     * - [TrainResult.Error] → differentiated message based on errorType + amber "PROGRAMADO" badge (stops countdown)
      *
      * A blank/empty result state is impossible by construction (the repository
      * falls back to GTFS before returning Error).
@@ -611,7 +612,13 @@ class MainActivity : AppCompatActivity() {
             is TrainResult.Error -> {
                 showProvenanceBadge(live = false)
                 statusMessage.visibility = View.VISIBLE
-                statusMessage.text = getString(R.string.no_trains)
+                statusMessage.text = when (result.errorType) {
+                    ErrorReason.SERVICE_ENDED -> getString(R.string.service_ended)
+                    ErrorReason.NO_DATA -> getString(R.string.no_data)
+                    ErrorReason.STATION_CLOSED -> getString(R.string.station_closed)
+                    ErrorReason.NETWORK_ERROR -> getString(R.string.network_error)
+                    ErrorReason.UNKNOWN -> getString(R.string.no_trains)
+                }
                 stopCountdown()
             }
         }

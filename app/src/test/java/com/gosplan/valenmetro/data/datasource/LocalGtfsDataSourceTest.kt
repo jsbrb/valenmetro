@@ -3,6 +3,7 @@ package com.gosplan.valenmetro.data.datasource
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
+import com.gosplan.valenmetro.model.ErrorReason
 import com.gosplan.valenmetro.model.TrainResult
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
@@ -101,7 +102,9 @@ class LocalGtfsDataSourceTest {
         val result = unloadedSource.getNextTrains(stopId = 70, limit = 10)
 
         assertThat(result).isInstanceOf(TrainResult.Error::class.java)
-        assertThat((result as TrainResult.Error).reason).isEqualTo("GTFS data not loaded")
+        val error = result as TrainResult.Error
+        assertThat(error.reason).isEqualTo("GTFS data not loaded")
+        assertThat(error.errorType).isEqualTo(ErrorReason.NETWORK_ERROR)
     }
 
     @Test
@@ -111,6 +114,7 @@ class LocalGtfsDataSourceTest {
         val result = dataSource.getNextTrains(stopId = 99999, limit = 10)
 
         assertThat(result).isInstanceOf(TrainResult.Error::class.java)
+        assertThat((result as TrainResult.Error).errorType).isEqualTo(ErrorReason.NO_DATA)
     }
 
     @Test
@@ -121,6 +125,7 @@ class LocalGtfsDataSourceTest {
         val result = dataSource.getNextTrains(stopId = 70, limit = 0)
 
         assertThat(result).isInstanceOf(TrainResult.Error::class.java)
+        assertThat((result as TrainResult.Error).errorType).isEqualTo(ErrorReason.NO_DATA)
     }
 
     // ─── getNextTrains: success cases (time-dependent, assume-gated) ─────

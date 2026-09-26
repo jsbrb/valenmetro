@@ -7,6 +7,10 @@
     <string name="header_min">MIN</string>
     <string name="loading">Cargando horarios…</string>
     <string name="no_trains">No hay próximos trenes</string>
+    <string name="service_ended">Servicio finalizado por hoy</string>
+    <string name="no_data">Sin datos disponibles</string>
+    <string name="station_closed">Estación cerrada</string>
+    <string name="network_error">Error de conexión</string>
     <string name="last_update_prefix">Actualizado:</string>
     <string name="arriving">>>></string>
     <string name="personal_message">APP creada por TheNorthCode</string>
