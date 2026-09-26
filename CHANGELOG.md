@@ -20,6 +20,9 @@
 - Countdown optimizado: actualiza solo el texto de los minutos en vez de re-inflar todas las filas cada segundo (mejor rendimiento y preserva el foco de TalkBack)
 - Índice stop_times: construido una vez en `loadData()` para lookups O(1) por estación en vez de escanear 6.4MB en cada query
 
+### Accessibility
+- Parpadeo del mensaje personal respeta la configuración de animaciones del sistema (`ANIMATOR_DURATION_SCALE`)
+
 ### Technical
 - Enum `ErrorReason` en `TrainResult.Error` para clasificar errores por tipo (SERVICE_ENDED, NO_DATA, STATION_CLOSED, NETWORK_ERROR, STALE_DATA, UNKNOWN)
 - Método `retry()` en `MainViewModel` para reintentar la carga tras un fallo

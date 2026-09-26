@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ValenMetro</string>
+    <string name="station_name">TORRENT</string>
+    <string name="header_line">LÍNIA</string>
+    <string name="header_destination">DESTINACIÓ</string>
+    <string name="header_min">MIN</string>
+    <string name="loading">Carregant horaris…</string>
+    <string name="no_trains">No hi ha pròxims trens</string>
+    <string name="service_ended">Servei finalitzat per hui</string>
+    <string name="no_data">Sense dades disponibles</string>
+    <string name="station_closed">Estació tancada</string>
+    <string name="network_error">Error de connexió</string>
+    <string name="stale_data">Horaris desactualitzats</string>
+    <string name="retry">Reintentar</string>
+    <string name="last_update_prefix">Actualitzat:</string>
+    <string name="arriving">>>></string>
+    <string name="personal_message">APP creada per TheNorthCode</string>
+    <string name="exit_button">EIXIR</string>
+
+    <!-- Info screen -->
+    <string name="info_title">QUANT A</string>
+    <string name="info_app_name">VALENMETRO</string>
+    <string name="info_version"></string>
+    <string name="info_description">Esta app combina dades en temps real de Metrovalencia (quan estan disponibles) amb horaris programats. Si la connexió falla, mostra els temps programats com a referència.\n\nDades en temps real proporcionades per MetroAPI (metroapi.alexbadi.es).</string>
+    <string name="info_developer">Desenvolupat per: TheNorthCode</string>
+    <string name="info_personal_message">www.TheNorthCode.es</string>
+    <string name="info_back_button">TORNAR</string>
+    <string name="info_button">ℹ</string>
+
+    <!-- Station selector search -->
+    <string name="search_station_hint">Cercar estació…</string>
+    <string name="station_selector_title">SELECCIONA ESTACIÓ</string>
+    <string name="station_selector_cancel">CANCEL·LAR</string>
+    <string name="no_stations_found">Sense resultats</string>
+
+    <!-- No station selected -->
+    <string name="tap_to_select_station">TOCA PER SELECCIONAR</string>
+    <string name="select_station_prompt">Selecciona una estació</string>
+
+    <!-- Theme selector -->
+    <string name="theme_button">Tema</string>
+    <string name="theme_selector_title">SELECCIONA TEMA</string>
+    <string name="theme_selector_cancel">CANCEL·LAR</string>
+
+    <!-- Provenance indicator (data source badge) -->
+    <string name="provenance_live">● EN VIU</string>
+    <string name="provenance_scheduled">● PROGRAMAT</string>
+
+    <!-- Incidencias (service disruptions) -->
+    <string name="incidencias_global_prefix">⚠ AVÍS</string>
+    <string name="incidencias_stop_prefix">⚠</string>
+    <string name="incidencias_affected_lines">Línies afectades: %1$s</string>
+    <string name="incidencia_expanded">Avís expandit</string>
+    <string name="incidencia_collapsed">Avís contret</string>
+</resources>
