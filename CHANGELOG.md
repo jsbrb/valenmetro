@@ -6,6 +6,7 @@
 - Clasificación de errores: los mensajes ahora distinguen entre "Servicio finalizado por hoy", "Sin datos disponibles", "Estación cerrada", "Error de conexión" y "Horarios desactualizados" (antes todo mostraba "No hay próximos trenes")
 - Detección de vencimiento GTFS: si la fecha actual supera el último día en `calendar_dates.txt`, se muestra "Horarios desactualizados" (ErrorReason.STALE_DATA)
 - Manejo de errores en carga inicial: si `loadData()` falla, se muestra el error con un botón "Reintentar" (nuevo estado `TrainUiState.Error`)
+- Hora de llegada visible: cada fila de tren ahora muestra la hora `HH:mm` junto a los minutos restantes (estilo `LedText.ArrivalTime` en dim)
 
 ### Fixed
 - Crash al rotar a landscape: el `loadingSpinner` ahora existe en `layout-land/activity_main.xml` (faltaba desde el merge de `feature/loading-on-station-change`)

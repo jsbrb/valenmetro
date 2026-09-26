@@ -360,8 +360,10 @@ class MainActivity : AppCompatActivity() {
         for (i in 0 until trainListContainer.childCount) {
             val row = trainListContainer.getChildAt(i)
             val destination = row.findViewById<TextView>(R.id.destination)
+            val arrivalTime = row.findViewById<TextView>(R.id.arrivalTime)
             val minutes = row.findViewById<TextView>(R.id.minutes)
             destination?.setTextColor(colors.primary)
+            arrivalTime?.setTextColor(colors.dim)
             minutes?.setTextColor(colors.primary)
         }
 
@@ -701,6 +703,11 @@ class MainActivity : AppCompatActivity() {
         val destination = rowLayout.findViewById<TextView>(R.id.destination)
         destination.text = train.destination
         destination.setTextColor(themeColors.primary)
+
+        // Arrival time (HH:mm)
+        val arrivalTime = rowLayout.findViewById<TextView>(R.id.arrivalTime)
+        arrivalTime.text = train.arrivalTime
+        arrivalTime.setTextColor(themeColors.dim)
 
         // Minutes remaining
         val minutes = rowLayout.findViewById<TextView>(R.id.minutes)
