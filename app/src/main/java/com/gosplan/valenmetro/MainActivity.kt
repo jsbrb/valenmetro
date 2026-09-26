@@ -88,6 +88,13 @@ class MainActivity : AppCompatActivity() {
     /** Last real-time result — the source of truth for the client-side countdown. */
     private var lastRealTimeResult: TrainResult.RealTime? = null
 
+    /**
+     * References to the minutes TextViews in each train row, indexed by row position.
+     * Used by [updateCountdownDisplay] to update only the text without re-inflating rows.
+     * Cleared when rows are rebuilt (new data or station change).
+     */
+    private val minutesViews = mutableListOf<TextView>()
+
     // Station list delivered by the ViewModel — used by the selector dialog.
     private var stops: List<Stop> = emptyList()
 
@@ -268,6 +275,7 @@ class MainActivity : AppCompatActivity() {
             is TrainUiState.Loading -> showLoading()
             is TrainUiState.NoStationSelected -> {
                 trainListContainer.removeAllViews()
+                minutesViews.clear()
                 loadingSpinner.visibility = View.GONE
                 retryButton.visibility = View.GONE
                 statusMessage.visibility = View.VISIBLE
@@ -290,6 +298,7 @@ class MainActivity : AppCompatActivity() {
             }
             is TrainUiState.Error -> {
                 trainListContainer.removeAllViews()
+                minutesViews.clear()
                 loadingSpinner.visibility = View.GONE
                 statusMessage.visibility = View.VISIBLE
                 statusMessage.text = state.message
@@ -595,6 +604,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showLoading() {
         trainListContainer.removeAllViews()
+        minutesViews.clear()
         loadingSpinner.visibility = View.VISIBLE
         retryButton.visibility = View.GONE
         statusMessage.visibility = View.VISIBLE
@@ -617,6 +627,7 @@ class MainActivity : AppCompatActivity() {
      */
     private fun updateUI(result: TrainResult) {
         trainListContainer.removeAllViews()
+        minutesViews.clear()
         loadingSpinner.visibility = View.GONE
         retryButton.visibility = View.GONE
 
@@ -654,15 +665,25 @@ class MainActivity : AppCompatActivity() {
 
     /**
      * Renders the train list, toggling the status message for empty results.
+     * Also populates [minutesViews] with references to the minutes TextViews
+     * for efficient countdown updates.
      */
     private fun renderTrains(trains: List<Train>) {
         if (trains.isEmpty()) {
             statusMessage.visibility = View.VISIBLE
             statusMessage.text = getString(R.string.no_trains)
+            minutesViews.clear()
         } else {
             statusMessage.visibility = View.GONE
+            minutesViews.clear()
             trains.forEach { train ->
-                trainListContainer.addView(createTrainRow(train))
+                val row = createTrainRow(train)
+                trainListContainer.addView(row)
+                // Store reference to the minutes TextView for efficient updates
+                val minutesView = row.findViewById<TextView>(R.id.minutes)
+                if (minutesView != null) {
+                    minutesViews.add(minutesView)
+                }
             }
         }
     }
@@ -774,28 +795,29 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * Recalculates remaining minutes for every train and re-renders the list.
+     * Updates the minutes TextViews in-place without re-inflating rows.
      *
      * For each train: `remaining = train.seconds - elapsedSecondsSinceFetch`.
      * When remaining ≤ 0 the minutes field is set to 0, which triggers the
      * [formatMinutes] ">>>" (arriving) display.
      *
-     * Re-rendering the full list every second is acceptable because there are
-     * at most 10 rows and no RecyclerView is involved.
+     * This is more efficient than the previous implementation that re-inflated
+     * all rows every second. It also preserves TalkBack focus, which was lost
+     * when views were destroyed and recreated.
      */
     private fun updateCountdownDisplay() {
         val result = lastRealTimeResult ?: return
         val elapsedMs = System.currentTimeMillis() - result.fetchedAt
         val elapsedSeconds = (elapsedMs / 1000).toInt()
 
-        val updatedTrains = result.trains.map { train ->
-            val remainingSeconds = train.seconds - elapsedSeconds
-            val updatedMinutes = if (remainingSeconds > 0) remainingSeconds / 60 else 0
-            train.copy(minutes = updatedMinutes)
+        // Update each minutes TextView in-place
+        result.trains.forEachIndexed { index, train ->
+            if (index < minutesViews.size) {
+                val remainingSeconds = train.seconds - elapsedSeconds
+                val updatedMinutes = if (remainingSeconds > 0) remainingSeconds / 60 else 0
+                minutesViews[index].text = formatMinutes(updatedMinutes, getString(R.string.arriving))
+            }
         }
-
-        trainListContainer.removeAllViews()
-        renderTrains(updatedTrains)
     }
 
     // ── Incidencias UI ─────────────────────────────────────────────────
