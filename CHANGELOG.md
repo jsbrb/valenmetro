@@ -10,6 +10,8 @@
 - Pull-to-refresh: gesto para refrescar manualmente con throttle de 5 segundos (SwipeRefreshLayout)
 - Búsqueda de estaciones sin acentos: el selector normaliza acentos usando `java.text.Normalizer`, así "angel" encuentra "Àngel Guimerà"
 - Estado vacío en selector: muestra "Sin resultados" cuando el filtro no encuentra estaciones
+- Estaciones recientes: las últimas 5 estaciones seleccionadas aparecen al tope del selector
+- Estaciones favoritas: long-press para marcar/desmarcar, indicador ★ en la lista, aparecen antes que las recientes
 
 ### Fixed
 - Crash al rotar a landscape: el `loadingSpinner` ahora existe en `layout-land/activity_main.xml` (faltaba desde el merge de `feature/loading-on-station-change`)
@@ -24,6 +26,7 @@
 - Test JVM de paridad de IDs entre layouts (`LayoutParityTest`): detecta automáticamente cuando un feature se agrega a una orientación pero no a la otra
 - Tests actualizados para verificar el `errorType` en `LocalGtfsDataSourceTest` y `RemoteMetroApiDataSourceTest`
 - Dependencia `androidx.swiperefreshlayout:swiperefreshlayout:1.1.0` agregada
+- Funciones helper para recientes y favoritos usando SharedPreferences con JSON
 
 ## [2.4.1] - 2026-08-10
 
