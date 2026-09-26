@@ -11,6 +11,9 @@
 ### Fixed
 - Crash al rotar a landscape: el `loadingSpinner` ahora existe en `layout-land/activity_main.xml` (faltaba desde el merge de `feature/loading-on-station-change`)
 
+### Changed
+- Countdown optimizado: actualiza solo el texto de los minutos en vez de re-inflar todas las filas cada segundo (mejor rendimiento y preserva el foco de TalkBack)
+
 ### Technical
 - Enum `ErrorReason` en `TrainResult.Error` para clasificar errores por tipo (SERVICE_ENDED, NO_DATA, STATION_CLOSED, NETWORK_ERROR, STALE_DATA, UNKNOWN)
 - Método `retry()` en `MainViewModel` para reintentar la carga tras un fallo

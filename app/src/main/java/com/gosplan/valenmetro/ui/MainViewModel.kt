@@ -248,6 +248,31 @@ class MainViewModel(
         incidenciasJob?.cancel()
     }
 
+    /**
+     * Manual refresh triggered by pull-to-refresh. Fetches trains and incidencias
+     * immediately, then restarts the polling loops. Includes a 5-second throttle
+     * to prevent spam.
+     *
+     * @return true if refresh was executed, false if throttled.
+     */
+    private var lastManualRefreshMs = 0L
+    private val MANUAL_REFRESH_THROTTLE_MS = 5_000L
+
+    suspend fun refresh(): Boolean {
+        val now = System.currentTimeMillis()
+        if (now - lastManualRefreshMs < MANUAL_REFRESH_THROTTLE_MS) {
+            return false // Throttled
+        }
+        lastManualRefreshMs = now
+
+        if (!dataLoaded) return false
+
+        fetchTrains()
+        fetchIncidencias()
+        startAutoRefreshLoops()
+        return true
+    }
+
     // ── Internal: polling and fetching ─────────────────────────────────
 
     /**

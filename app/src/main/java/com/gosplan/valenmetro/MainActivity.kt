@@ -113,6 +113,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var clockDisplay: TextView
     private lateinit var stationName: TextView
     private lateinit var trainListContainer: LinearLayout
+    private lateinit var swipeRefreshLayout: androidx.swiperefreshlayout.widget.SwipeRefreshLayout
     private lateinit var statusMessage: TextView
     private lateinit var retryButton: TextView
     private lateinit var loadingSpinner: ProgressBar
@@ -159,6 +160,7 @@ class MainActivity : AppCompatActivity() {
         clockDisplay = findViewById(R.id.clockDisplay)
         stationName = findViewById(R.id.stationName)
         trainListContainer = findViewById(R.id.trainListContainer)
+        swipeRefreshLayout = findViewById(R.id.swipeRefreshLayout)
         statusMessage = findViewById(R.id.statusMessage)
         retryButton = findViewById(R.id.retryButton)
         loadingSpinner = findViewById(R.id.loadingSpinner)
@@ -175,6 +177,14 @@ class MainActivity : AppCompatActivity() {
         // Retry button: retry GTFS load on error
         retryButton.setOnClickListener {
             viewModel.retry()
+        }
+
+        // Pull-to-refresh: manual refresh with throttle
+        swipeRefreshLayout.setOnRefreshListener {
+            lifecycleScope.launch {
+                viewModel.refresh()
+                swipeRefreshLayout.isRefreshing = false
+            }
         }
 
         // Bind MetroAPI integration views
