@@ -226,9 +226,16 @@ class MainActivity : AppCompatActivity() {
         // Start the clock immediately
         startClock()
 
-        // Start subtle blink animation on personal message
-        val blinkAnim = AnimationUtils.loadAnimation(this, R.anim.blink)
-        personalMessage.startAnimation(blinkAnim)
+        // Start subtle blink animation on personal message (if animations enabled)
+        val animationScale = android.provider.Settings.Global.getFloat(
+            contentResolver,
+            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f
+        )
+        if (animationScale > 0f) {
+            val blinkAnim = AnimationUtils.loadAnimation(this, R.anim.blink)
+            personalMessage.startAnimation(blinkAnim)
+        }
 
         // Observe ViewModel state and kick off the initial GTFS load
         observeViewModel()
