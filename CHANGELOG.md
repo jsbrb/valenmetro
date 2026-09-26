@@ -8,6 +8,8 @@
 - Manejo de errores en carga inicial: si `loadData()` falla, se muestra el error con un botón "Reintentar" (nuevo estado `TrainUiState.Error`)
 - Hora de llegada visible: cada fila de tren ahora muestra la hora `HH:mm` junto a los minutos restantes (estilo `LedText.ArrivalTime` en dim)
 - Pull-to-refresh: gesto para refrescar manualmente con throttle de 5 segundos (SwipeRefreshLayout)
+- Búsqueda de estaciones sin acentos: el selector normaliza acentos usando `java.text.Normalizer`, así "angel" encuentra "Àngel Guimerà"
+- Estado vacío en selector: muestra "Sin resultados" cuando el filtro no encuentra estaciones
 
 ### Fixed
 - Crash al rotar a landscape: el `loadingSpinner` ahora existe en `layout-land/activity_main.xml` (faltaba desde el merge de `feature/loading-on-station-change`)

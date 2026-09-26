@@ -457,9 +457,23 @@ class MainActivity : AppCompatActivity() {
         val currentStopId = viewModel.selectedStopId.value
         val colors = themeColors
         val allStationNames = stops.map { it.name.uppercase() }
+        val favorites = getFavoriteStops()
+        val recents = getRecentStops()
+
+        // Build ordered list: favorites, recents (not in favorites), then all others
+        val orderedStops = mutableListOf<Stop>()
+        val favoriteStops = stops.filter { it.id in favorites }
+        val recentStops = stops.filter { it.id in recents && it.id !in favorites }
+        val otherStops = stops.filter { it.id !in favorites && it.id !in recents }
+        
+        orderedStops.addAll(favoriteStops)
+        orderedStops.addAll(recentStops)
+        orderedStops.addAll(otherStops)
+        
+        val orderedNames = orderedStops.map { it.name.uppercase() }
 
         // ── Custom adapter that styles each item with retro LED look ──
-        val filteredNames = ArrayList(allStationNames)
+        val filteredNames = ArrayList(orderedNames)
         val adapter = object : ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, filteredNames) {
             override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
                 val view = super.getView(position, convertView, parent)
@@ -468,6 +482,14 @@ class MainActivity : AppCompatActivity() {
                 text.textSize = 16f
                 text.typeface = android.graphics.Typeface.MONOSPACE
                 text.setPadding(24, 12, 24, 12)
+                
+                // Add star indicator for favorites
+                val stopName = filteredNames[position]
+                val stop = orderedStops.find { it.name.uppercase() == stopName }
+                if (stop != null && stop.id in favorites) {
+                    text.text = "★ $stopName"
+                }
+                
                 return view
             }
         }
@@ -534,10 +556,10 @@ class MainActivity : AppCompatActivity() {
                 val query = s.toString().trim()
                 filteredNames.clear()
                 if (query.isEmpty()) {
-                    filteredNames.addAll(allStationNames)
+                    filteredNames.addAll(orderedNames)
                 } else {
                     val normalizedQuery = normalizeAccents(query)
-                    allStationNames.filterTo(filteredNames) {
+                    orderedNames.filterTo(filteredNames) {
                         normalizeAccents(it).contains(normalizedQuery, ignoreCase = true)
                     }
                 }
@@ -554,11 +576,13 @@ class MainActivity : AppCompatActivity() {
 
         // ── Station click: select, save, and close ──
         listView.setOnItemClickListener { _, _, position, _ ->
-            val selectedName = filteredNames[position]
-            val indexInAll = allStationNames.indexOf(selectedName)
-            if (indexInAll >= 0) {
-                val selected = stops[indexInAll]
+            val selectedName = filteredNames[position].removePrefix("★ ")
+            val selected = orderedStops.find { it.name.uppercase() == selectedName }
+            if (selected != null) {
                 stationName.text = selected.name.uppercase()
+
+                // Add to recents
+                addRecentStop(selected.id)
 
                 // Persist selection so it survives app restart
                 getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
@@ -575,6 +599,19 @@ class MainActivity : AppCompatActivity() {
                 viewModel.selectStop(selected.id)
             }
             dialog.dismiss()
+        }
+
+        // ── Long-press: toggle favorite ──
+        listView.setOnItemLongClickListener { _, _, position, _ ->
+            val selectedName = filteredNames[position].removePrefix("★ ")
+            val selected = orderedStops.find { it.name.uppercase() == selectedName }
+            if (selected != null) {
+                toggleFavoriteStop(selected.id)
+                // Refresh the dialog to show updated favorites
+                dialog.dismiss()
+                showStationSelector()
+            }
+            true
         }
 
         // Auto-open keyboard when dialog appears
@@ -939,5 +976,61 @@ class MainActivity : AppCompatActivity() {
     private fun normalizeAccents(text: String): String {
         val normalized = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD)
         return normalized.replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
+    }
+
+    // ── Recents and Favorites ──────────────────────────────────────────
+
+    private fun getRecentStops(): List<Int> {
+        val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+        val recentsJson = prefs.getString("recent_stops", "[]") ?: "[]"
+        return try {
+            val jsonArray = org.json.JSONArray(recentsJson)
+            (0 until jsonArray.length()).map { jsonArray.getInt(it) }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    private fun addRecentStop(stopId: Int) {
+        val recents = getRecentStops().toMutableList()
+        recents.remove(stopId) // Remove if already exists
+        recents.add(0, stopId) // Add to front
+        val limitedRecents = recents.take(5) // Keep only last 5
+
+        val jsonArray = org.json.JSONArray()
+        limitedRecents.forEach { jsonArray.put(it) }
+
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+            .edit()
+            .putString("recent_stops", jsonArray.toString())
+            .apply()
+    }
+
+    private fun getFavoriteStops(): Set<Int> {
+        val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+        val favoritesJson = prefs.getString("favorite_stops", "[]") ?: "[]"
+        return try {
+            val jsonArray = org.json.JSONArray(favoritesJson)
+            (0 until jsonArray.length()).map { jsonArray.getInt(it) }.toSet()
+        } catch (e: Exception) {
+            emptySet()
+        }
+    }
+
+    private fun toggleFavoriteStop(stopId: Int) {
+        val favorites = getFavoriteStops().toMutableSet()
+        if (stopId in favorites) {
+            favorites.remove(stopId)
+        } else {
+            favorites.add(stopId)
+        }
+
+        val jsonArray = org.json.JSONArray()
+        favorites.forEach { jsonArray.put(it) }
+
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+            .edit()
+            .putString("favorite_stops", jsonArray.toString())
+            .apply()
     }
 }
