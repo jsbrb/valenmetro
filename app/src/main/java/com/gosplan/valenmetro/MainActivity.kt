@@ -500,6 +500,18 @@ class MainActivity : AppCompatActivity() {
             )
         )
 
+        // Empty state message (shown when filter returns no results)
+        val emptyMessage = TextView(this).apply {
+            text = getString(R.string.no_stations_found)
+            setTextColor(colors.dim)
+            textSize = 16f
+            typeface = android.graphics.Typeface.MONOSPACE
+            gravity = android.view.Gravity.CENTER
+            setPadding(24, 32, 24, 32)
+            visibility = View.GONE
+        }
+        container.addView(emptyMessage)
+
         // ── Build the dialog ──
         val dialog = AlertDialog.Builder(this, R.style.StationSelectorDialog)
             .setTitle(getString(R.string.station_selector_title))
@@ -524,11 +536,19 @@ class MainActivity : AppCompatActivity() {
                 if (query.isEmpty()) {
                     filteredNames.addAll(allStationNames)
                 } else {
+                    val normalizedQuery = normalizeAccents(query)
                     allStationNames.filterTo(filteredNames) {
-                        it.contains(query, ignoreCase = true)
+                        normalizeAccents(it).contains(normalizedQuery, ignoreCase = true)
                     }
                 }
                 adapter.notifyDataSetChanged()
+                
+                // Show/hide empty state
+                emptyMessage.visibility = if (filteredNames.isEmpty() && query.isNotEmpty()) {
+                    View.VISIBLE
+                } else {
+                    View.GONE
+                }
             }
         })
 
@@ -910,5 +930,14 @@ class MainActivity : AppCompatActivity() {
                 )
             }
         }
+    }
+
+    /**
+     * Normalizes a string by removing diacritical marks (accents).
+     * Used for accent-insensitive search in the station selector.
+     */
+    private fun normalizeAccents(text: String): String {
+        val normalized = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD)
+        return normalized.replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
     }
 }

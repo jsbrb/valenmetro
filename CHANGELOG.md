@@ -7,6 +7,7 @@
 - Detección de vencimiento GTFS: si la fecha actual supera el último día en `calendar_dates.txt`, se muestra "Horarios desactualizados" (ErrorReason.STALE_DATA)
 - Manejo de errores en carga inicial: si `loadData()` falla, se muestra el error con un botón "Reintentar" (nuevo estado `TrainUiState.Error`)
 - Hora de llegada visible: cada fila de tren ahora muestra la hora `HH:mm` junto a los minutos restantes (estilo `LedText.ArrivalTime` en dim)
+- Pull-to-refresh: gesto para refrescar manualmente con throttle de 5 segundos (SwipeRefreshLayout)
 
 ### Fixed
 - Crash al rotar a landscape: el `loadingSpinner` ahora existe en `layout-land/activity_main.xml` (faltaba desde el merge de `feature/loading-on-station-change`)
@@ -17,8 +18,10 @@
 ### Technical
 - Enum `ErrorReason` en `TrainResult.Error` para clasificar errores por tipo (SERVICE_ENDED, NO_DATA, STATION_CLOSED, NETWORK_ERROR, STALE_DATA, UNKNOWN)
 - Método `retry()` en `MainViewModel` para reintentar la carga tras un fallo
+- Método `refresh()` en `MainViewModel` para refresh manual con throttle
 - Test JVM de paridad de IDs entre layouts (`LayoutParityTest`): detecta automáticamente cuando un feature se agrega a una orientación pero no a la otra
 - Tests actualizados para verificar el `errorType` en `LocalGtfsDataSourceTest` y `RemoteMetroApiDataSourceTest`
+- Dependencia `androidx.swiperefreshlayout:swiperefreshlayout:1.1.0` agregada
 
 ## [2.4.1] - 2026-08-10
 
