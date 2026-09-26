@@ -3,6 +3,7 @@ package com.gosplan.valenmetro.ui
 import com.gosplan.valenmetro.data.TrainRepository
 import com.gosplan.valenmetro.data.incidencias.IncidenciasDisplay
 import com.gosplan.valenmetro.data.incidencias.IncidenciasRepository
+import com.gosplan.valenmetro.model.Incidencia
 import com.gosplan.valenmetro.model.Stop
 import com.gosplan.valenmetro.model.Train
 import com.gosplan.valenmetro.model.TrainResult
@@ -43,6 +44,18 @@ class MainViewModelTest {
     )
     private val trains = listOf(
         Train(line = "1", destination = "Bétera", minutes = 5, seconds = 300, arrivalTime = "12:05")
+    )
+
+    /** Non-empty incidencia used to prove the station-switch reset. */
+    private val incidencia = Incidencia(
+        active = true,
+        stopped = false,
+        delayed = true,
+        affectedLines = listOf("1"),
+        incidentTypes = listOf("Retrasos"),
+        text = "Retrasos de 15 minutos en línea 1",
+        sources = listOf("twitter"),
+        startTimestamp = null
     )
 
     private var trainFetchCount = 0
@@ -266,6 +279,83 @@ class MainViewModelTest {
             // Immediate fetch from the reselect (plus the original first fetch)
             assertEquals(2, trainFetchCount)
             coVerify(exactly = 1) { trainRepo.getLinesForStop(2) }
+
+            vm.onHidden()
+        }
+
+    // ── Station change loading state ─────────────────────────────────────
+
+    @Test
+    fun `switching stations drops stale trains and incidencias while loading`() =
+        runTest(testDispatcher) {
+            coEvery { incidenciasRepo.getIncidencias(any()) } answers {
+                incidenciasFetchCount++
+                if (incidenciasFetchCount == 1) {
+                    IncidenciasDisplay(emptyList(), listOf(incidencia))
+                } else {
+                    IncidenciasDisplay.EMPTY
+                }
+            }
+            val vm = createVm()
+            vm.selectStop(1)
+            vm.start()
+            runCurrent()
+            assertTrue(vm.trainState.value is TrainUiState.Data)
+            assertEquals(
+                1,
+                (vm.incidenciasState.value as IncidenciasUiState.Active).display.perStop.size
+            )
+
+            vm.selectStop(2)
+            // Emitted synchronously, before the fetch coroutine runs: the
+            // old station's data is gone the moment the selection changes
+            assertEquals(TrainUiState.Loading, vm.trainState.value)
+            assertEquals(
+                IncidenciasDisplay.EMPTY,
+                (vm.incidenciasState.value as IncidenciasUiState.Active).display
+            )
+
+            runCurrent()
+            assertTrue(vm.trainState.value is TrainUiState.Data)
+            assertEquals(2, trainFetchCount)
+
+            vm.onHidden()
+        }
+
+    @Test
+    fun `reselecting the same station does not flash the loading state`() =
+        runTest(testDispatcher) {
+            val vm = createVm()
+            vm.selectStop(1)
+            vm.start()
+            runCurrent()
+            assertTrue(vm.trainState.value is TrainUiState.Data)
+
+            // Rotation path: onCreate calls selectStop(savedStopId) again —
+            // same stop must keep the current state synchronously
+            vm.selectStop(1)
+            assertTrue(vm.trainState.value is TrainUiState.Data)
+
+            runCurrent()
+            assertTrue(vm.trainState.value is TrainUiState.Data)
+
+            vm.onHidden()
+        }
+
+    @Test
+    fun `polling refresh keeps the previous data without loading state`() =
+        runTest(testDispatcher) {
+            val vm = createVm()
+            vm.selectStop(1)
+            vm.start()
+            runCurrent()
+            assertTrue(vm.trainState.value is TrainUiState.Data)
+
+            advanceTimeBy(75_000L)
+            runCurrent()
+
+            assertEquals(2, trainFetchCount)
+            assertTrue(vm.trainState.value is TrainUiState.Data)
 
             vm.onHidden()
         }

@@ -1,6 +1,7 @@
 package com.gosplan.valenmetro
 
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -19,6 +20,7 @@ import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.ListView
+import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -104,6 +106,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var stationName: TextView
     private lateinit var trainListContainer: LinearLayout
     private lateinit var statusMessage: TextView
+    private lateinit var loadingSpinner: ProgressBar
     private lateinit var lastUpdate: TextView
     private lateinit var personalMessage: TextView
     private lateinit var exitButton: TextView
@@ -148,6 +151,7 @@ class MainActivity : AppCompatActivity() {
         stationName = findViewById(R.id.stationName)
         trainListContainer = findViewById(R.id.trainListContainer)
         statusMessage = findViewById(R.id.statusMessage)
+        loadingSpinner = findViewById(R.id.loadingSpinner)
         lastUpdate = findViewById(R.id.lastUpdate)
         personalMessage = findViewById(R.id.personalMessage)
         exitButton = findViewById(R.id.exitButton)
@@ -256,6 +260,7 @@ class MainActivity : AppCompatActivity() {
             is TrainUiState.Loading -> showLoading()
             is TrainUiState.NoStationSelected -> {
                 trainListContainer.removeAllViews()
+                loadingSpinner.visibility = View.GONE
                 statusMessage.visibility = View.VISIBLE
                 statusMessage.text = getString(R.string.select_station_prompt)
                 lastUpdate.text = ""
@@ -303,6 +308,9 @@ class MainActivity : AppCompatActivity() {
         // Text colors
         clockDisplay.setTextColor(colors.primary)
         stationName.setTextColor(colors.primary)
+
+        // Loading spinner follows the active theme
+        loadingSpinner.indeterminateTintList = ColorStateList.valueOf(colors.primary)
         findViewById<TextView>(R.id.stationCaret).setTextColor(colors.dim)
         statusMessage.setTextColor(colors.primary)
         personalMessage.setTextColor(colors.dim)
@@ -565,8 +573,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun showLoading() {
         trainListContainer.removeAllViews()
+        loadingSpinner.visibility = View.VISIBLE
         statusMessage.visibility = View.VISIBLE
         statusMessage.text = getString(R.string.loading)
+        // The badge belongs to the previous station's data — hide it while
+        // the new station's data is in flight (station-switch path).
+        provenanceIndicator.visibility = View.GONE
         lastUpdate.text = ""
     }
 
@@ -582,6 +594,7 @@ class MainActivity : AppCompatActivity() {
      */
     private fun updateUI(result: TrainResult) {
         trainListContainer.removeAllViews()
+        loadingSpinner.visibility = View.GONE
 
         when (result) {
             is TrainResult.RealTime -> {

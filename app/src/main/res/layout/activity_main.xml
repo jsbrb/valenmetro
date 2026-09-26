@@ -192,6 +192,17 @@
             android:orientation="vertical" />
     </ScrollView>
 
+    <!-- Loading spinner (initial load and station switch) -->
+    <ProgressBar
+        android:id="@+id/loadingSpinner"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="8dp"
+        android:contentDescription="@string/loading"
+        android:indeterminate="true"
+        android:visibility="gone" />
+
     <!-- Loading / No trains message -->
     <TextView
         android:id="@+id/statusMessage"
