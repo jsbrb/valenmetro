@@ -3,13 +3,14 @@
 ## [Unreleased]
 
 ### Added
-- Clasificación de errores: los mensajes ahora distinguen entre "Servicio finalizado por hoy", "Sin datos disponibles", "Estación cerrada" y "Error de conexión" (antes todo mostraba "No hay próximos trenes")
+- Clasificación de errores: los mensajes ahora distinguen entre "Servicio finalizado por hoy", "Sin datos disponibles", "Estación cerrada", "Error de conexión" y "Horarios desactualizados" (antes todo mostraba "No hay próximos trenes")
+- Detección de vencimiento GTFS: si la fecha actual supera el último día en `calendar_dates.txt`, se muestra "Horarios desactualizados" (ErrorReason.STALE_DATA)
 
 ### Fixed
 - Crash al rotar a landscape: el `loadingSpinner` ahora existe en `layout-land/activity_main.xml` (faltaba desde el merge de `feature/loading-on-station-change`)
 
 ### Technical
-- Enum `ErrorReason` en `TrainResult.Error` para clasificar errores por tipo (SERVICE_ENDED, NO_DATA, STATION_CLOSED, NETWORK_ERROR, UNKNOWN)
+- Enum `ErrorReason` en `TrainResult.Error` para clasificar errores por tipo (SERVICE_ENDED, NO_DATA, STATION_CLOSED, NETWORK_ERROR, STALE_DATA, UNKNOWN)
 - Test JVM de paridad de IDs entre layouts (`LayoutParityTest`): detecta automáticamente cuando un feature se agrega a una orientación pero no a la otra
 - Tests actualizados para verificar el `errorType` en `LocalGtfsDataSourceTest` y `RemoteMetroApiDataSourceTest`
 

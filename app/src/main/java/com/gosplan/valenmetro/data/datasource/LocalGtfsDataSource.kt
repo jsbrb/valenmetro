@@ -101,6 +101,12 @@ class LocalGtfsDataSource(private val context: Context) : TrainDataSource {
         val todayStr = today.format(DateTimeFormatter.ofPattern("yyyyMMdd"))
         val nowSeconds = currentSecondsSinceMidnight()
 
+        // Step 0: Check if GTFS data has expired (today > last date in calendar_dates)
+        val maxDate = calendarDates.maxOfOrNull { it.date }
+        if (maxDate != null && todayStr > maxDate) {
+            return TrainResult.Error("GTFS data expired: today=$todayStr > max=$maxDate", ErrorReason.STALE_DATA)
+        }
+
         // Step 1: Get active service_ids for today
         val activeServiceIds = calendarDates
             .filter { it.date == todayStr && it.exceptionType == 1 }

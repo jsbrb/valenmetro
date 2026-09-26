@@ -19,6 +19,9 @@ enum class ErrorReason {
     /** Both API and GTFS fallback failed to produce data. */
     NETWORK_ERROR,
 
+    /** GTFS calendar_dates has expired (today > last date in feed). */
+    STALE_DATA,
+
     /** Catch-all for unexpected errors. */
     UNKNOWN
 }
