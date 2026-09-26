@@ -176,13 +176,29 @@ class MainViewModel(
      * classification), immediately refreshes trains + incidencias and
      * (re)starts both polling loops.
      *
+     * When the station actually changes, the previous station's data is
+     * dropped synchronously — trains go back to [TrainUiState.Loading] and
+     * incidencias to [IncidenciasDisplay.EMPTY] — so the screen never shows
+     * the old station's trains or avisos under the new station's name while
+     * the fetch is in flight. Same-stop calls (the rotation path from the
+     * Activity's onCreate) keep the current state, so rotating does not
+     * flash the loading screen.
+     *
      * Note: this also starts polling on the very first selection — the
      * previous Activity implementation only started the loops on the next
      * onResume cycle after a first selection, leaving a window without
      * auto-refresh.
      */
     fun selectStop(stopId: Int) {
+        val stationChanged = stopId != _selectedStopId.value
         _selectedStopId.value = stopId
+        if (stationChanged) {
+            _trainState.value = TrainUiState.Loading
+            if (incidenciasRepository != null) {
+                _incidenciasState.value =
+                    IncidenciasUiState.Active(IncidenciasDisplay.EMPTY)
+            }
+        }
         viewModelScope.launch {
             activeStopLines = withContext(ioDispatcher) {
                 trainRepository.getLinesForStop(stopId)
