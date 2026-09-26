@@ -28,11 +28,14 @@ import java.util.Locale
  *   shows the selection prompt and opens the station selector).
  * - [Data] — a [TrainResult] is available (including [TrainResult.Error],
  *   which the Activity renders as the "no trains" message).
+ * - [Error] — initial GTFS load failed (the Activity shows an error message
+ *   with a retry button).
  */
 sealed interface TrainUiState {
     data object Loading : TrainUiState
     data object NoStationSelected : TrainUiState
     data class Data(val result: TrainResult) : TrainUiState
+    data class Error(val message: String) : TrainUiState
 }
 
 /**
@@ -142,33 +145,49 @@ class MainViewModel(
      * - with a saved stop → computes its lines, fetches trains + incidencias
      *   and starts both polling loops;
      * - without a saved stop → emits [TrainUiState.NoStationSelected].
+     *
+     * If loadData() throws, emits [TrainUiState.Error] with the exception message.
+     * Call [retry] to attempt the load again.
      */
     fun start() {
         if (startJob != null) return
         startJob = viewModelScope.launch {
             _trainState.value = TrainUiState.Loading
-            withContext(ioDispatcher) {
-                trainRepository.loadData()
-                val spanishCollator =
-                    Collator.getInstance(Locale("es", "ES")).apply { strength = Collator.PRIMARY }
-                _stops.value = trainRepository.getStops()
-                    .sortedWith(compareBy(spanishCollator) { it.name })
-            }
-            dataLoaded = true
-
-            if (_selectedStopId.value == NO_STATION) {
-                _trainState.value = TrainUiState.NoStationSelected
-            } else {
-                val stopId = _selectedStopId.value
-                if (linesComputedForStop != stopId) {
-                    activeStopLines = withContext(ioDispatcher) {
-                        trainRepository.getLinesForStop(stopId)
-                    }
-                    linesComputedForStop = stopId
+            try {
+                withContext(ioDispatcher) {
+                    trainRepository.loadData()
+                    val spanishCollator =
+                        Collator.getInstance(Locale("es", "ES")).apply { strength = Collator.PRIMARY }
+                    _stops.value = trainRepository.getStops()
+                        .sortedWith(compareBy(spanishCollator) { it.name })
                 }
-                startAutoRefreshLoops()
+                dataLoaded = true
+
+                if (_selectedStopId.value == NO_STATION) {
+                    _trainState.value = TrainUiState.NoStationSelected
+                } else {
+                    val stopId = _selectedStopId.value
+                    if (linesComputedForStop != stopId) {
+                        activeStopLines = withContext(ioDispatcher) {
+                            trainRepository.getLinesForStop(stopId)
+                        }
+                        linesComputedForStop = stopId
+                    }
+                    startAutoRefreshLoops()
+                }
+            } catch (e: Exception) {
+                _trainState.value = TrainUiState.Error(e.message ?: "Failed to load data")
             }
         }
+    }
+
+    /**
+     * Retries the initial GTFS load after a failure. Resets [startJob] so
+     * [start] can run again.
+     */
+    fun retry() {
+        startJob = null
+        start()
     }
 
     /**

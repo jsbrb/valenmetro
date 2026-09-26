@@ -107,6 +107,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var stationName: TextView
     private lateinit var trainListContainer: LinearLayout
     private lateinit var statusMessage: TextView
+    private lateinit var retryButton: TextView
     private lateinit var loadingSpinner: ProgressBar
     private lateinit var lastUpdate: TextView
     private lateinit var personalMessage: TextView
@@ -152,6 +153,7 @@ class MainActivity : AppCompatActivity() {
         stationName = findViewById(R.id.stationName)
         trainListContainer = findViewById(R.id.trainListContainer)
         statusMessage = findViewById(R.id.statusMessage)
+        retryButton = findViewById(R.id.retryButton)
         loadingSpinner = findViewById(R.id.loadingSpinner)
         lastUpdate = findViewById(R.id.lastUpdate)
         personalMessage = findViewById(R.id.personalMessage)
@@ -162,6 +164,11 @@ class MainActivity : AppCompatActivity() {
         headerRow = findViewById(R.id.headerRow)
         headerSeparator = findViewById(R.id.headerSeparator)
         bottomSeparator = findViewById(R.id.bottomSeparator)
+
+        // Retry button: retry GTFS load on error
+        retryButton.setOnClickListener {
+            viewModel.retry()
+        }
 
         // Bind MetroAPI integration views
         provenanceIndicator = findViewById(R.id.provenanceIndicator)
@@ -262,6 +269,7 @@ class MainActivity : AppCompatActivity() {
             is TrainUiState.NoStationSelected -> {
                 trainListContainer.removeAllViews()
                 loadingSpinner.visibility = View.GONE
+                retryButton.visibility = View.GONE
                 statusMessage.visibility = View.VISIBLE
                 statusMessage.text = getString(R.string.select_station_prompt)
                 lastUpdate.text = ""
@@ -276,8 +284,19 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             is TrainUiState.Data -> {
+                retryButton.visibility = View.GONE
                 lastTrainResult = state.result
                 updateUI(state.result)
+            }
+            is TrainUiState.Error -> {
+                trainListContainer.removeAllViews()
+                loadingSpinner.visibility = View.GONE
+                statusMessage.visibility = View.VISIBLE
+                statusMessage.text = state.message
+                retryButton.visibility = View.VISIBLE
+                lastUpdate.text = ""
+                provenanceIndicator.visibility = View.GONE
+                lastTrainResult = null
             }
         }
     }
@@ -575,6 +594,7 @@ class MainActivity : AppCompatActivity() {
     private fun showLoading() {
         trainListContainer.removeAllViews()
         loadingSpinner.visibility = View.VISIBLE
+        retryButton.visibility = View.GONE
         statusMessage.visibility = View.VISIBLE
         statusMessage.text = getString(R.string.loading)
         // The badge belongs to the previous station's data — hide it while
@@ -596,6 +616,7 @@ class MainActivity : AppCompatActivity() {
     private fun updateUI(result: TrainResult) {
         trainListContainer.removeAllViews()
         loadingSpinner.visibility = View.GONE
+        retryButton.visibility = View.GONE
 
         when (result) {
             is TrainResult.RealTime -> {
