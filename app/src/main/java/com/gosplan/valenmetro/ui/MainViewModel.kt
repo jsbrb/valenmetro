@@ -1,0 +1,277 @@
+package com.gosplan.valenmetro.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.gosplan.valenmetro.data.TrainRepository
+import com.gosplan.valenmetro.data.incidencias.IncidenciasDisplay
+import com.gosplan.valenmetro.data.incidencias.IncidenciasRepository
+import com.gosplan.valenmetro.model.Stop
+import com.gosplan.valenmetro.model.TrainResult
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.Collator
+import java.util.Locale
+
+/**
+ * UI state for the train list, rendered by `MainActivity`.
+ *
+ * - [Loading] — initial GTFS load in progress.
+ * - [NoStationSelected] — data loaded but no station chosen yet (the Activity
+ *   shows the selection prompt and opens the station selector).
+ * - [Data] — a [TrainResult] is available (including [TrainResult.Error],
+ *   which the Activity renders as the "no trains" message).
+ */
+sealed interface TrainUiState {
+    data object Loading : TrainUiState
+    data object NoStationSelected : TrainUiState
+    data class Data(val result: TrainResult) : TrainUiState
+}
+
+/**
+ * UI state for the incidencias sections.
+ *
+ * - [Disabled] — the MetroAPI feature flag is off (null repository); the
+ *   Activity hides both sections entirely.
+ * - [Active] — classified incidencias ready to render. Initial value is
+ *   [IncidenciasDisplay.EMPTY]; the Activity hides empty sections.
+ */
+sealed interface IncidenciasUiState {
+    data object Disabled : IncidenciasUiState
+    data class Active(val display: IncidenciasDisplay) : IncidenciasUiState
+}
+
+/**
+ * Holds the main screen's state and drives both polling refresh loops.
+ *
+ * ## Design notes
+ *
+ * - **State ownership**: selected stop, train result, incidencias display and
+ *   the stop list live here, so they survive configuration changes (rotation).
+ *   Persistence of the selected stop stays in the Activity's
+ *   SharedPreferences — this ViewModel is deliberately context-free and
+ *   therefore fully testable on the JVM.
+ * - **Polling lifecycle**: the loops run in `viewModelScope` but are gated by
+ *   the Activity's lifecycle via [onVisible]/[onHidden] (called from
+ *   onResume/onPause). This preserves the previous behavior exactly:
+ *   backgrounded apps make zero network calls, and returning to the
+ *   foreground triggers an immediate refresh followed by the periodic loop.
+ * - **Countdown and clock stay in the Activity**: they are pure visual tickers
+ *   (1 s) derived from already-delivered state; keeping them out of the
+ *   ViewModel avoids re-emitting the whole list every second.
+ *
+ * @param trainRepository      Back-end for GTFS + online-first predictions.
+ * @param incidenciasRepository Optional incidencias repository — null when the
+ *                             MetroAPI feature flag is disabled.
+ */
+class MainViewModel(
+    private val trainRepository: TrainRepository,
+    private val incidenciasRepository: IncidenciasRepository?,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+) : ViewModel() {
+
+    companion object {
+        /** Sentinel for "no station selected". */
+        private const val NO_STATION = -1
+
+        /** Previsions refresh interval (spec: 60–90s window, 75s = midpoint). */
+        private const val PREVISIONS_REFRESH_MS = 75_000L
+
+        /** Incidencias refresh interval (spec: 120s, matches cache TTL). */
+        private const val INCIDENCIAS_REFRESH_MS = 120_000L
+
+        private const val MAX_TRAINS = 10
+
+        /**
+         * Creates the classic factory used by the Activity's `by viewModels()`
+         * delegate. The Activity supplies repositories from `AppContainer`.
+         */
+        fun factory(
+            trainRepository: TrainRepository,
+            incidenciasRepository: IncidenciasRepository?
+        ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                return MainViewModel(trainRepository, incidenciasRepository) as T
+            }
+        }
+    }
+
+    private val _trainState = MutableStateFlow<TrainUiState>(TrainUiState.Loading)
+    val trainState: StateFlow<TrainUiState> = _trainState.asStateFlow()
+
+    private val _incidenciasState: MutableStateFlow<IncidenciasUiState> =
+        if (incidenciasRepository == null) {
+            MutableStateFlow(IncidenciasUiState.Disabled)
+        } else {
+            MutableStateFlow(IncidenciasUiState.Active(IncidenciasDisplay.EMPTY))
+        }
+    val incidenciasState: StateFlow<IncidenciasUiState> = _incidenciasState.asStateFlow()
+
+    private val _stops = MutableStateFlow<List<Stop>>(emptyList())
+    val stops: StateFlow<List<Stop>> = _stops.asStateFlow()
+
+    private val _selectedStopId = MutableStateFlow(NO_STATION)
+    val selectedStopId: StateFlow<Int> = _selectedStopId.asStateFlow()
+
+    /** Line codes serving the current stop — input for incidencias classification. */
+    private var activeStopLines: Set<String> = emptySet()
+
+    /**
+     * Stop id whose serving lines are currently in [activeStopLines]. Avoids
+     * recomputing the lines when `selectStop` already did it before `start`
+     * finished loading (the cold-start-with-saved-stop path).
+     */
+    private var linesComputedForStop: Int = NO_STATION
+
+    private var dataLoaded = false
+    private var startJob: Job? = null
+    private var refreshJob: Job? = null
+    private var incidenciasJob: Job? = null
+
+    /**
+     * Kicks off the initial GTFS load. Idempotent — rotation must not
+     * trigger a second load. After loading:
+     * - with a saved stop → computes its lines, fetches trains + incidencias
+     *   and starts both polling loops;
+     * - without a saved stop → emits [TrainUiState.NoStationSelected].
+     */
+    fun start() {
+        if (startJob != null) return
+        startJob = viewModelScope.launch {
+            _trainState.value = TrainUiState.Loading
+            withContext(ioDispatcher) {
+                trainRepository.loadData()
+                val spanishCollator =
+                    Collator.getInstance(Locale("es", "ES")).apply { strength = Collator.PRIMARY }
+                _stops.value = trainRepository.getStops()
+                    .sortedWith(compareBy(spanishCollator) { it.name })
+            }
+            dataLoaded = true
+
+            if (_selectedStopId.value == NO_STATION) {
+                _trainState.value = TrainUiState.NoStationSelected
+            } else {
+                val stopId = _selectedStopId.value
+                if (linesComputedForStop != stopId) {
+                    activeStopLines = withContext(ioDispatcher) {
+                        trainRepository.getLinesForStop(stopId)
+                    }
+                    linesComputedForStop = stopId
+                }
+                startAutoRefreshLoops()
+            }
+        }
+    }
+
+    /**
+     * Selects a station. Recomputes the lines serving it (for incidencias
+     * classification), immediately refreshes trains + incidencias and
+     * (re)starts both polling loops.
+     *
+     * Note: this also starts polling on the very first selection — the
+     * previous Activity implementation only started the loops on the next
+     * onResume cycle after a first selection, leaving a window without
+     * auto-refresh.
+     */
+    fun selectStop(stopId: Int) {
+        _selectedStopId.value = stopId
+        viewModelScope.launch {
+            activeStopLines = withContext(ioDispatcher) {
+                trainRepository.getLinesForStop(stopId)
+            }
+            linesComputedForStop = stopId
+            if (dataLoaded) {
+                startAutoRefreshLoops()
+            }
+        }
+    }
+
+    /**
+     * Called from the Activity's onResume. Restarts both polling loops with
+     * an immediate refresh, mirroring the previous behavior of refreshing on
+     * every resume. No-op while the initial GTFS load is still in flight.
+     */
+    fun onVisible() {
+        if (!dataLoaded) return
+        startAutoRefreshLoops()
+    }
+
+    /**
+     * Called from the Activity's onPause. Cancels both polling loops — a
+     * backgrounded app must make zero network calls.
+     */
+    fun onHidden() {
+        refreshJob?.cancel()
+        incidenciasJob?.cancel()
+    }
+
+    // ── Internal: polling and fetching ─────────────────────────────────
+
+    /**
+     * Starts (or restarts) both refresh loops:
+     * - previsions: immediate fetch, then every [PREVISIONS_REFRESH_MS];
+     * - incidencias: immediate fetch, then every [INCIDENCIAS_REFRESH_MS].
+     */
+    private fun startAutoRefreshLoops() {
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
+            fetchTrains()
+            while (true) {
+                delay(PREVISIONS_REFRESH_MS)
+                fetchTrains()
+            }
+        }
+        startIncidenciasLoop()
+    }
+
+    private fun startIncidenciasLoop() {
+        if (incidenciasRepository == null) return
+        incidenciasJob?.cancel()
+        incidenciasJob = viewModelScope.launch {
+            fetchIncidencias()
+            while (true) {
+                delay(INCIDENCIAS_REFRESH_MS)
+                fetchIncidencias()
+            }
+        }
+    }
+
+    /**
+     * Fetches the next trains for the selected stop and emits the result.
+     * Emits [TrainUiState.NoStationSelected] (and clears nothing else) when
+     * no stop is selected.
+     */
+    private suspend fun fetchTrains() {
+        val stopId = _selectedStopId.value
+        if (stopId == NO_STATION) {
+            _trainState.value = TrainUiState.NoStationSelected
+            return
+        }
+        val result = withContext(ioDispatcher) {
+            trainRepository.getNextTrains(stopId, MAX_TRAINS)
+        }
+        _trainState.value = TrainUiState.Data(result)
+    }
+
+    /**
+     * Fetches classified incidencias for the active stop's lines and emits
+     * them. Never throws — repository failures degrade to empty/stale data
+     * internally.
+     */
+    private suspend fun fetchIncidencias() {
+        val repo = incidenciasRepository ?: return
+        val lines = activeStopLines
+        val display = withContext(ioDispatcher) {
+            repo.getIncidencias(lines)
+        }
+        _incidenciasState.value = IncidenciasUiState.Active(display)
+    }
+}
