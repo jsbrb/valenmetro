@@ -1,6 +1,7 @@
 package com.gosplan.valenmetro.data.datasource
 
 import com.google.common.truth.Truth.assertThat
+import com.gosplan.valenmetro.model.ErrorReason
 import com.gosplan.valenmetro.model.TrainResult
 import com.gosplan.valenmetro.network.MetroApi
 import com.gosplan.valenmetro.network.MetroApiError
@@ -56,6 +57,7 @@ class RemoteMetroApiDataSourceTest {
         val result = dataSource.getNextTrains(999, 10)
 
         assertThat(result).isInstanceOf(TrainResult.Error::class.java)
+        assertThat((result as TrainResult.Error).errorType).isEqualTo(ErrorReason.UNKNOWN)
         coVerify(exactly = 0) { api.getEstado(any()) }
         coVerify(exactly = 0) { api.getPrevisiones(any()) }
     }
@@ -69,6 +71,7 @@ class RemoteMetroApiDataSourceTest {
         val result = dataSource.getNextTrains(70, 10) // GTFS 70 → API 15
 
         assertThat(result).isInstanceOf(TrainResult.Error::class.java)
+        assertThat((result as TrainResult.Error).errorType).isEqualTo(ErrorReason.STATION_CLOSED)
         coVerify(exactly = 0) { api.getPrevisiones(any()) }
     }
 
@@ -81,6 +84,7 @@ class RemoteMetroApiDataSourceTest {
         val result = dataSource.getNextTrains(70, 10)
 
         assertThat(result).isInstanceOf(TrainResult.Error::class.java)
+        assertThat((result as TrainResult.Error).errorType).isEqualTo(ErrorReason.NO_DATA)
         coVerify(exactly = 0) { api.getPrevisiones(any()) }
     }
 

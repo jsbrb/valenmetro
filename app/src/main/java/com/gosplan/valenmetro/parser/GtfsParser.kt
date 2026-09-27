@@ -117,6 +117,42 @@ object GtfsParser {
     }
 
     /**
+     * Builds an index of all stop_times grouped by stopId.
+     *
+     * This is used for performance optimization: instead of scanning the entire
+     * stop_times.txt file on every query, we build the index once and then
+     * lookups are O(1) per stop.
+     *
+     * @return Map where key is stopId and value is list of StopTime for that stop.
+     */
+    fun parseStopTimesIndex(context: Context): Map<Int, List<StopTime>> {
+        val result = mutableMapOf<Int, MutableList<StopTime>>()
+
+        context.assets.open("$GTFS_PATH/stop_times.txt").bufferedReader().use { reader ->
+            // Skip header
+            reader.readLine()
+            reader.lineSequence().forEach { line ->
+                val cols = line.split(",")
+                if (cols.size >= 6) {
+                    val stopId = cols[3].trim().toIntOrNull() ?: return@forEach
+                    val tripId = cols[0].trim()
+                    val arrivalSec = parseGtfsTimeToSeconds(cols[1].trim())
+                    val departureSec = parseGtfsTimeToSeconds(cols[2].trim())
+                    val stopTime = StopTime(
+                        tripId = tripId,
+                        arrivalSeconds = arrivalSec,
+                        departureSeconds = departureSec,
+                        stopId = stopId,
+                        stopSequence = cols[4].trim().toIntOrNull() ?: 0
+                    )
+                    result.getOrPut(stopId) { mutableListOf() }.add(stopTime)
+                }
+            }
+        }
+        return result
+    }
+
+    /**
      * Parses stops.txt and returns all stops sorted alphabetically by name.
      */
     fun parseStops(context: Context): List<Stop> {

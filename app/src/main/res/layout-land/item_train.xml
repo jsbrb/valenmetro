@@ -31,6 +31,18 @@
         android:ellipsize="end"
         android:maxLines="1" />
 
+    <!-- Arrival time (HH:mm) — hidden by default, controlled by settings -->
+    <TextView
+        android:id="@+id/arrivalTime"
+        style="@style/LedText.ArrivalTime"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:gravity="center"
+        android:textSize="18sp"
+        android:visibility="gone" />
+
     <!-- Minutes remaining -->
     <TextView
         android:id="@+id/minutes"

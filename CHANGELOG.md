@@ -1,6 +1,48 @@
 # Changelog
 
-## [2.4.1] - 2026-08-10
+## [2.5.0] - 2026-09-27 (versionCode 15)
+
+### Added
+- Pantalla de Ajustes: nueva pantalla con estética LED retro (⚙ en la pantalla principal reemplaza el botón de tema). Incluye selección de tema y toggle para mostrar hora de llegada
+- Clasificación de errores: los mensajes ahora distinguen entre "Servicio finalizado por hoy", "Sin datos disponibles", "Estación cerrada", "Error de conexión" y "Horarios desactualizados" (antes todo mostraba "No hay próximos trenes")
+- Detección de vencimiento GTFS: si la fecha actual supera el último día en `calendar_dates.txt`, se muestra "Horarios desactualizados" (ErrorReason.STALE_DATA)
+- Manejo de errores en carga inicial: si `loadData()` falla, se muestra el error con un botón "Reintentar" (nuevo estado `TrainUiState.Error`)
+- Pull-to-refresh: gesto para refrescar manualmente con throttle de 5 segundos (SwipeRefreshLayout)
+- Búsqueda de estaciones sin acentos: el selector normaliza acentos usando `java.text.Normalizer`, así "angel" encuentra "Àngel Guimerà"
+- Estado vacío en selector: muestra "Sin resultados" cuando el filtro no encuentra estaciones
+- Estaciones recientes: las últimas 5 estaciones seleccionadas aparecen al tope del selector con encabezado "RECIENTES"
+- Estaciones favoritas: botón ★ por fila para marcar/desmarcar, sección "★ FAVORITAS" al tope del selector
+- Localización valenciana: todas las strings de la UI traducidas al valenciano (`values-ca/`)
+- Selector de idioma en Ajustes (Español/Valencià): el cambio aplica a TODA la app vía `attachBaseContext` + `LocaleHelper` (patrón `createConfigurationContext`), con recreate automático de las actividades abiertas
+- Botón VOLVER en la pantalla de Ajustes (mismo estilo que InfoActivity)
+
+### Fixed
+- Crash al rotar a landscape: el `loadingSpinner` ahora existe en `layout-land/activity_main.xml` (faltaba desde el merge de `feature/loading-on-station-change`)
+- Estación no seleccionable en el desplegable: el `ImageButton` de la estrella fuerza `focusable=true` en su constructor (ignora el atributo XML), y un descendiente focusable hace que `AbsListView` bloquee `OnItemClick` en TODA la fila. Corregido con `descendantFocusability="blocksDescendants"` en la raíz de la fila + override programático `isFocusable=false`. Verificado en emulador con taps reales
+- Instancias duplicadas de `MainActivity` apiladas (relanzamientos desde Android Studio/adb sobre instancia viva creaban una segunda Activity con su propio diálogo debajo): `launchMode="singleTask"`
+
+### Changed
+- Hora de llegada: ahora es opcional, controlada por Ajustes (OFF por defecto). Antes se mostraba siempre
+- Tipografía uniforme en Ajustes: estilos `LedText.SettingsTitle/SettingsOption/SettingsValue` (misma fuente y tamaño en todas las opciones)
+- Countdown optimizado: actualiza solo el texto de los minutos en vez de re-inflar todas las filas cada segundo (mejor rendimiento y preserva el foco de TalkBack)
+- Índice stop_times: construido una vez en `loadData()` para lookups O(1) por estación en vez de escanear 6.4MB en cada query
+
+### Accessibility
+- Parpadeo del mensaje personal respeta la configuración de animaciones del sistema (`ANIMATOR_DURATION_SCALE`)
+
+### Technical
+- Enum `ErrorReason` en `TrainResult.Error` para clasificar errores por tipo (SERVICE_ENDED, NO_DATA, STATION_CLOSED, NETWORK_ERROR, STALE_DATA, UNKNOWN)
+- Método `retry()` en `MainViewModel` para reintentar la carga tras un fallo
+- Método `refresh()` en `MainViewModel` para refresh manual con throttle
+- `SettingsManager` para preferencias de usuario (mismo patrón que `ThemeManager`)
+- `LocaleHelper` para el idioma por-app: wrap de contexto con `createConfigurationContext` + detección de cambio para recreate; reemplaza el `resources.updateConfiguration` deprecado
+- `SettingsActivity` con estética LED retro coherente con el resto de la app
+- Test JVM de paridad de IDs entre layouts (`LayoutParityTest`): detecta automáticamente cuando un feature se agrega a una orientación pero no a la otra
+- Tests actualizados para verificar el `errorType` en `LocalGtfsDataSourceTest` y `RemoteMetroApiDataSourceTest`
+- Dependencia `androidx.swiperefreshlayout:swiperefreshlayout:1.1.0` agregada
+- Funciones helper para recientes y favoritos usando SharedPreferences con JSON
+
+## [2.4.1] - 2026-08-10 (versionCode 14)
 
 ### Added
 - `docs/TECHNICAL_CONTEXT.md`: memoria técnica acumulativa del proyecto dentro del repositorio
@@ -16,7 +58,7 @@
 - KDoc de `Incidencia.kt` e `IncidenciasV2Dto.kt` corregido: `ai_classification` ya no es «siempre null»
 - Cobertura de tests: 132 → 148 tests unitarios JVM
 
-## [2.4.0] - 2026-08-03
+## [2.4.0] - 2026-08-03 (versionCode 13)
 
 ### Added
 - Vista de extremo a extremo (edge-to-edge) en Android 15+: el contenido se extiende bajo las barras del sistema gestionando los insets correctamente
@@ -30,7 +72,7 @@
 - Regla ProGuard `-dontwarn org.slf4j.impl.StaticLoggerBinder` para desbloquear la minificación con Ktor/slf4j
 - Dependencia `androidx.activity:activity-ktx:1.8.2` para `enableEdgeToEdge()`
 
-## [2.3.0] - 2026-07-25
+## [2.3.0] - 2026-07-25 (versionCode 12)
 
 ### Added
 - Selector de parada con indicador visual: botón con borde y caret (▼) para mostrar claramente que es interactivo
@@ -40,7 +82,7 @@
 - Actualizado a Android 16 (SDK 36) por requisito de Google Play (deadline 31 ago 2026)
 - Toolchain actualizado: AGP 8.9.3, Gradle 8.11.1, Kotlin 2.0.21
 
-## [2.2.0] - 2026-07-14
+## [2.2.0] - 2026-07-14 (versionCode 11)
 
 ### Added
 - Cuenta regresiva en tiempo real: los minutos mostrados se actualizan cada segundo, interpolando entre refrescos de la API
@@ -52,7 +94,7 @@
 - `AppContainer`: factory overrides `@VisibleForTesting` para testability
 - `IncidenciasRepository`: `open class` para subclassing en tests
 
-## [2.1.0] - 2026-07-13
+## [2.1.0] - 2026-07-13 (versionCode 10)
 
 ### Added
 - Integración con MetroAPI (metroapi.alexbadi.es) para datos en tiempo real
@@ -80,12 +122,18 @@
 - Arquitectura: `TrainDataSource` interface con `RemoteMetroApiDataSource` + `LocalGtfsDataSource`
 - `TrainResult` sealed class: `RealTime` / `Scheduled` / `Error`
 - `StopIdMapper`: mapeo estático GTFS → MetroAPI por coordenadas exactas (141 de 143 paradas)
+- Nota de versionCodes: los códigos 5–9 corresponden a builds internos de desarrollo durante la integración de MetroAPI (julio 2026) y nunca se publicaron
 
 ### Known limitations
 - 141 de 143 paradas mapeadas (2 sin contrapartida en MetroAPI: Amistat, Ayora → fallback GTFS silencioso)
 - Notificaciones push diferidas a fase 2
 
-## [2.0.0] - 2026-06
+## [2.0.1] - 2026-05-23 (versionCode 4)
+
+### Changed
+- Release técnica para re-publicación en Google Play: bump de `versionCode` de 2 a 4 (el 3 correspondió a un build interno no publicado). Sin cambios funcionales respecto a 2.0.0
+
+## [2.0.0] - 2026-05-21 (versionCode 2)
 
 ### Added
 - App renombrada a MetroLive Torrent
@@ -95,3 +143,18 @@
 - Datos GTFS actualizados a junio 2026
 - Firma de release configurada
 - Edge-to-edge fix
+- Package renombrado de `com.example.metro_torrent` a `com.gosplan.valenmetro`
+
+## [1.0.0] - 2026-05-18 (versionCode 1)
+
+### Added
+- Metro Torrent (nombre original de la app): panel LED retro para consultar los próximos trenes de Metrovalencia
+- Datos 100% offline: feed GTFS completo empaquetado en `assets/gtfs/` (261.999 líneas en `stop_times.txt`)
+- `GtfsParser` con streaming de `stop_times.txt` línea por línea (memoria acotada)
+- `TrainRepository` con cálculo de próximos trenes: filtrado por servicios activos del día (`calendar_dates.txt`), trenes futuros, orden ascendente y límite de resultados
+- Selector de estación con Torrent por defecto (sin persistencia: al reiniciar volvía a Torrent)
+- Reloj en tiempo real, mensaje personal con animación de parpadeo y botón SALIR
+
+### Technical
+- Sin networking: la única fuente de datos es el GTFS estático empaquetado
+- versionName original: "1.0"
