@@ -98,6 +98,23 @@
 
     </LinearLayout>
 
+    <!-- Trip filter banner (planner handoff; tap to remove the filter) -->
+    <TextView
+        android:id="@+id/tripFilterBanner"
+        style="@style/LedText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        android:gravity="center"
+        android:padding="6dp"
+        android:layout_marginBottom="4dp"
+        android:textColor="@color/black"
+        android:background="@color/amber"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone" />
+
     <!-- Per-stop incidencias (hidden when no relevant incidents) -->
     <LinearLayout
         android:id="@+id/stopIncidencia"

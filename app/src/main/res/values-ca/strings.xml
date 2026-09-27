@@ -101,6 +101,9 @@
     <string name="planner_total_no_transfers">~%1$d min · directe</string>
     <string name="planner_view_trains">VEURE\nTRENS</string>
 
+    <!-- Trip filter banner (filtered departure board) -->
+    <string name="trip_filter_banner">🚇 %1$s → %2$s ✕</string>
+
     <!-- Incidencias (service disruptions) -->
     <string name="incidencias_global_prefix">⚠ AVÍS</string>
     <string name="incidencias_stop_prefix">⚠</string>

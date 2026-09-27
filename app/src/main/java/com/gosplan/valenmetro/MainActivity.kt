@@ -141,6 +141,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var incidenciasBanner: LinearLayout
     private lateinit var stopIncidencia: LinearLayout
 
+    // Trip filter banner (planner handoff)
+    private lateinit var tripFilterBanner: TextView
+
     override fun attachBaseContext(newBase: android.content.Context) {
         // Apply the user-selected app language before any resource is read.
         super.attachBaseContext(LocaleHelper.wrap(newBase))
@@ -222,6 +225,10 @@ class MainActivity : AppCompatActivity() {
 
         // Station selector: tapping the station name opens a dropdown
         findViewById<LinearLayout>(R.id.stationNameContainer).setOnClickListener { showStationSelector() }
+
+        // Trip filter (planner handoff): banner + filtered board
+        tripFilterBanner = findViewById(R.id.tripFilterBanner)
+        setupTripFilter(intent)
 
         // Exit button: close the app completely
         exitButton.setOnClickListener { finishAffinity() }
@@ -404,6 +411,10 @@ class MainActivity : AppCompatActivity() {
         exitButton.setTextColor(Color.BLACK)
         exitButton.setBackgroundColor(colors.buttonBg)
 
+        // Trip filter banner: same button treatment (visible only while filtering)
+        tripFilterBanner.setTextColor(Color.BLACK)
+        tripFilterBanner.setBackgroundColor(colors.buttonBg)
+
         // Button icons: no tint — PNGs render with original colors
 
         // Update existing train rows (if any are already rendered)
@@ -430,6 +441,42 @@ class MainActivity : AppCompatActivity() {
     private sealed class SelectorItem {
         data class Header(val title: String) : SelectorItem()
         data class Station(val stop: Stop) : SelectorItem()
+    }
+
+    /**
+     * Applies (or clears) the trip filter from the planner handoff extras.
+     *
+     * Called from onCreate and [onNewIntent] — MainActivity is singleTask,
+     * so a "VER TRENES" tap while the board is already open delivers a new
+     * intent instead of a recreation. Opening the board WITHOUT extras
+     * (e.g. from Home) resets any active filter: a plain open means "show
+     * me everything".
+     */
+    private fun setupTripFilter(intent: Intent?) {
+        val line = intent?.getStringExtra(EXTRA_TRIP_FILTER_LINE)
+        val headsigns = intent?.getStringArrayListExtra(EXTRA_TRIP_FILTER_HEADSIGNS).orEmpty()
+
+        if (line == null || headsigns.isEmpty()) {
+            if (viewModel.tripFilter != null) {
+                viewModel.clearTripFilter()
+            }
+            tripFilterBanner.visibility = View.GONE
+            return
+        }
+
+        viewModel.setTripFilter(line, headsigns)
+        tripFilterBanner.text = getString(R.string.trip_filter_banner, line, headsigns.first())
+        tripFilterBanner.visibility = View.VISIBLE
+        tripFilterBanner.setOnClickListener {
+            viewModel.clearTripFilter()
+            tripFilterBanner.visibility = View.GONE
+        }
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        setupTripFilter(intent)
     }
 
     private fun showStationSelector() {

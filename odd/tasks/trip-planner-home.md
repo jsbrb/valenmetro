@@ -51,7 +51,7 @@ line + destino por tren) para mostrar solo los trenes que sirven al viaje del us
       ≤2 trasbordos, tiempo plausible; Patraix sin trasbordo)
 - [x] T4: TripPlannerActivity (origen auto/manual, destino estación/dirección,
       tramos visuales con colores de línea, CTA a tablón filtrado)
-- [ ] T5: TripFilter en MainViewModel (RealTime + Scheduled) + banner "Viaje a X"
+- [x] T5: TripFilter en MainViewModel (RealTime + Scheduled) + banner "Viaje a X"
       + normalización de acentos + tests
 - [ ] T6: CHANGELOG.md + privacy-policy.html + bump de versión solo al release
 
