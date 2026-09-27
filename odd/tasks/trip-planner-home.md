@@ -43,8 +43,8 @@ line + destino por tren) para mostrar solo los trenes que sirven al viaje del us
 ## Checklist
 - [x] T0-step0: sincronizar develop con main (ff 81ccdc1→fdd1b91) + push + crear rama
 - [x] T0: Stop con lat/lon + GtfsParser.parseStops + data/GeoUtils (haversine) + tests
-- [ ] T1: HomeActivity (launcher, 3 cards) + manifest + strings es/ca
-- [ ] T2: location/LocationProvider (permiso COARSE + one-shot) + NearestStationActivity
+- [x] T1: HomeActivity (launcher, 3 cards) + manifest + strings es/ca
+- [x] T2: location/LocationProvider (permiso COARSE + one-shot) + NearestStationActivity
       (lista ordenada por distancia + deep link Maps) + fallback manual + tests de lógica pura
 - [ ] T3: routing/MetroGraph + routing/RoutePlanner (Dijkstra → TripLegs) + tests
       (fixtures sintéticos + validación Torrent→Aeroport 1 trasbordo)

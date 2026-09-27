@@ -68,6 +68,15 @@
     <string name="home_option_planner_desc">Ruta i línies fins al teu destí</string>
     <string name="home_coming_soon">PROPERAMENT</string>
 
+    <!-- Nearest station screen -->
+    <string name="nearest_title">ESTACIÓ PRÒXIMA</string>
+    <string name="nearest_locating">Cercant la teua ubicació…</string>
+    <string name="nearest_denied">Permís d\'ubicació denegat.\n\nActiva\'l des d\'Ajustos del sistema quan vulgues, o tria la teua estació directament al taulell.</string>
+    <string name="nearest_unavailable">No s\'ha pogut obtindre la teua ubicació.</string>
+    <string name="nearest_retry">REINTENTAR</string>
+    <string name="nearest_open_board">OBRIR TAULELL</string>
+    <string name="nearest_footnote">Distàncies en línia recta</string>
+
     <!-- Incidencias (service disruptions) -->
     <string name="incidencias_global_prefix">⚠ AVÍS</string>
     <string name="incidencias_stop_prefix">⚠</string>

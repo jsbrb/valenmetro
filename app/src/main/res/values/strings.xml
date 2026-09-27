@@ -68,6 +68,15 @@
     <string name="home_option_planner_desc">Ruta y líneas hasta tu destino</string>
     <string name="home_coming_soon">PRÓXIMAMENTE</string>
 
+    <!-- Nearest station screen -->
+    <string name="nearest_title">ESTACIÓN CERCANA</string>
+    <string name="nearest_locating">Buscando tu ubicación…</string>
+    <string name="nearest_denied">Permiso de ubicación denegado.\n\nActívalo desde Ajustes del sistema cuando quieras, o elige tu estación directamente en el tablón.</string>
+    <string name="nearest_unavailable">No se pudo obtener tu ubicación.</string>
+    <string name="nearest_retry">REINTENTAR</string>
+    <string name="nearest_open_board">ABRIR TABLÓN</string>
+    <string name="nearest_footnote">Distancias en línea recta</string>
+
     <!-- Incidencias (service disruptions) -->
     <string name="incidencias_global_prefix">⚠ AVISO</string>
     <string name="incidencias_stop_prefix">⚠</string>

@@ -49,12 +49,15 @@ class HomeActivity : AppCompatActivity() {
             startActivity(Intent(this, MainActivity::class.java))
         }
 
-        // Options still in development: present but disabled.
-        listOf(R.id.optionNearest, R.id.optionPlanner).forEach { id ->
-            findViewById<TextView>(id).let { option ->
-                option.isEnabled = false
-                option.alpha = 0.45f
-            }
+        // Option: nearest station by geolocation.
+        findViewById<TextView>(R.id.optionNearest).setOnClickListener {
+            startActivity(Intent(this, NearestStationActivity::class.java))
+        }
+
+        // Option still in development: present but disabled.
+        findViewById<TextView>(R.id.optionPlanner).let { option ->
+            option.isEnabled = false
+            option.alpha = 0.45f
         }
 
         // Bottom row quick access.

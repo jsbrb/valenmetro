@@ -54,19 +54,28 @@ class HomeActivityTest {
     }
 
     @Test
-    fun `unreleased options are rendered disabled`() {
+    fun `nearest option launches NearestStationActivity`() {
         ActivityScenario.launch(HomeActivity::class.java).use { scenario ->
             scenario.onActivity { home ->
-                val nearest =
-                    home.findViewById<android.widget.TextView>(R.id.optionNearest)
+                home.findViewById<android.widget.TextView>(R.id.optionNearest).performClick()
+
+                val started = shadowOf(application).nextStartedActivity
+                assertThat(started.component?.className)
+                    .isEqualTo(NearestStationActivity::class.java.name)
+            }
+        }
+    }
+
+    @Test
+    fun `unreleased planner option is rendered disabled`() {
+        ActivityScenario.launch(HomeActivity::class.java).use { scenario ->
+            scenario.onActivity { home ->
                 val planner =
                     home.findViewById<android.widget.TextView>(R.id.optionPlanner)
 
-                assertThat(nearest.isEnabled).isFalse()
                 assertThat(planner.isEnabled).isFalse()
 
                 // Clicking a disabled control must not start anything.
-                nearest.performClick()
                 planner.performClick()
                 assertThat(shadowOf(application).nextStartedActivity).isNull()
             }
