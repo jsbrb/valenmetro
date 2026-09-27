@@ -1,0 +1,81 @@
+# Feature: Home de 3 opciones + Planificador de viaje
+
+## Objetivo
+Añadir a valenmetro una pantalla de inicio con tres opciones: (1) Localiza tu estación
+más cercana (geolocalización + enlace a Google Maps), (2) Tablón de anuncios (app actual),
+y (3) Planifica tu viaje (ruteo por la red de Metrovalencia con filtro direccional visual
+en el tablón).
+
+## Problema / Por qué
+La app hoy solo responde "¿cuándo pasa mi tren en la estación X?". El usuario quiere
+además: "¿dónde está la estación más cercana?" y "¿cómo llego a Y?". El planificador
+reutiliza la infraestructura GTFS existente (stops.txt ya incluye stop_lat/stop_lon;
+144 paradas, una fila por estación física) y la API en tiempo real (PrevisionDto expone
+line + destino por tren) para mostrar solo los trenes que sirven al viaje del usuario.
+
+## Decisiones de diseño (acordadas con el usuario)
+- Home con 3 opciones (mejor que 2: la opción "estación cercana" construye la
+  infraestructura de geolocalización que reutiliza el planificador).
+- Origen del viaje: estación más cercana al usuario (geolocalizada) con override manual
+  (fallback si se niega el permiso).
+- Destino: estación directa O dirección (Geocoder → estaciones más cercanas a esa
+  dirección → el usuario elige).
+- Filtro direccional: tablón filtrado por (línea, destino normalizado sin acentos).
+- Motor de rutas: Dijkstra sobre GTFS estático; trasbordo = cambiar de línea en el mismo
+  stop_id (penalización configurable ~4 min); tiempo real solo para el filtro del tablón.
+
+## Alcance autorizado
+- Rama `feature/trip-planner` desde develop sincronizado (fdd1b91). Merge a develop al relevar.
+- Nuevos: HomeActivity, NearestStationActivity, TripPlannerActivity, location/, routing/, GeoUtils.
+- Modificados: Stop, GtfsParser (parseo lat/lon), MainViewModel (TripFilter), MainActivity
+  (extras de filtro), AndroidManifest (launcher + ACCESS_COARSE_LOCATION), strings es/ca,
+  CHANGELOG.md, privacy-policy.html (mención del permiso de ubicación).
+- Sin dependencias nuevas: LocationManager y Geocoder del framework.
+
+## Restricciones
+- TDD: sin configuración estricta en el proyecto; convención existente = tests JVM
+  (JUnit4 + Truth + Robolectric) en el mismo commit que el comportamiento. Comando:
+  `gradlew :app:testDebugUnitTest`.
+- i18n: todo string nuevo en values (es) y values-ca.
+- Commits: work-unit por fase, Conventional Commits, tests+docs con el código.
+- RDD nativo: on. Tras cada work-unit commit: `gentle-ai review assess` y seguir su veredicto.
+
+## Checklist
+- [x] T0-step0: sincronizar develop con main (ff 81ccdc1→fdd1b91) + push + crear rama
+- [ ] T0: Stop con lat/lon + GtfsParser.parseStops + data/GeoUtils (haversine) + tests
+- [ ] T1: HomeActivity (launcher, 3 cards) + manifest + strings es/ca
+- [ ] T2: location/LocationProvider (permiso COARSE + one-shot) + NearestStationActivity
+      (lista ordenada por distancia + deep link Maps) + fallback manual + tests de lógica pura
+- [ ] T3: routing/MetroGraph + routing/RoutePlanner (Dijkstra → TripLegs) + tests
+      (fixtures sintéticos + validación Torrent→Aeroport 1 trasbordo)
+- [ ] T4: TripPlannerActivity (origen auto/manual, destino estación/dirección,
+      tramos visuales con colores de línea, CTA a tablón filtrado)
+- [ ] T5: TripFilter en MainViewModel (RealTime + Scheduled) + banner "Viaje a X"
+      + normalización de acentos + tests
+- [ ] T6: CHANGELOG.md + privacy-policy.html + bump de versión solo al release
+
+## Criterios de aceptación
+- Home muestra 3 opciones y las tres abren su pantalla.
+- Estación cercana: lista por distancia en línea recta (etiquetada como tal) y el tap
+  abre Maps con origen=usuario, destino=estación. Sin permiso → selector manual.
+- Planificador: destino estación o dirección; ruta en tramos con línea, dirección,
+  trasbordos y tiempo estimado; cada tramo abre el tablón filtrado a esa dirección.
+- Tablón filtrado: solo trenes de la línea y dirección del tramo; banner con botón
+  quitar filtro; sin filtro = comportamiento actual intacto.
+- Todos los tests existentes siguen en verde tras cada fase.
+
+## Riesgos conocidos
+- Headsign GTFS vs destino API pueden diferir en acentos/formato → normalización
+  (minúsculas + strip diacritics) validada en T5 con respuestas reales.
+- Geocoder no disponible en dispositivos sin GMS → fallback a selector de estación.
+- Distancias en línea recta ≠ distancia caminando → etiqueta explícita en UI.
+
+## Registro de rutas por tarea
+| Tarea | Ruta | Evidencia del trigger |
+|-------|------|----------------------|
+| T0-step0 | inline | git state: bash directo |
+| T0 | delegada (writer general) | 2+ archivos no triviales (Stop, GtfsParser, GeoUtils, tests) |
+| T1..T6 | delegada (writer general) | writer trigger (2+ archivos, UI+strings+manifest) |
+
+## Próximo paso
+T0 — fundación GTFS (writer delegado).
