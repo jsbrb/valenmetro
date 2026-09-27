@@ -1,0 +1,132 @@
+name: Release
+
+# CD (Continuous Deployment): construye el AAB firmado y lo sube a Google Play.
+#
+# POLÍTICA DE VERSIONADO (regla dura del repo):
+# - Los releases SOLO se ejecutan desde main.
+# - Disparador principal (sello): tag `v<versionName>` (ej. v2.5.0) creado por
+#   el maintainer sobre un commit de main. El workflow valida que:
+#     (1) el nombre del tag coincida con el `versionName` de app/build.gradle.kts
+#     (2) el commit del tag esté en main
+#   Si algo no coincide, falla en segundos sin construir nada.
+# - Disparador de repuesto (formulario): dispatch manual con input `version`
+#   requerida (misma validación contra build.gradle.kts).
+# - El bump de versión SIEMPRE lo propone el agente y lo confirma el
+#   maintainer antes del merge a main. Ver docs_propios/setup-cicd-secrets.md.
+#
+# Environments (Settings → Environments):
+# - play-internal: sin protección — tests del pipeline.
+# - play-production: required reviewer = maintainer (pausa + email hasta approve).
+#   ⚠️ Configurar el reviewer ANTES del primer dispatch a producción.
+#
+# Se dispara:
+#  - Al pushear un tag 'v*' (debe apuntar a un commit de main).
+#  - Manualmente desde Actions (valida la versión tipeada contra gradle).
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'VersionName a publicar (debe coincidir con app/build.gradle.kts)'
+        required: true
+      track:
+        description: 'Track de Play Console (internal / beta / production)'
+        required: false
+        default: 'internal'
+
+jobs:
+  release:
+    # El environment se resuelve por track: play-internal (libre) o
+    # play-production (required reviewer = maintainer).
+    environment: play-${{ github.event.inputs.track || 'internal' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+        with:
+          # Necesario para verificar que el commit del tag está en main.
+          fetch-depth: 0
+
+      # Gate de versión: valida el disparador contra build.gradle.kts
+      # ANTES de construir nada. El maintainer confirma la versión con el
+      # nombre del tag (o tipeándola en el formulario del dispatch).
+      - name: Validar versión y origen del disparo
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          GRADLE_VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
+          if [ -z "$GRADLE_VERSION" ]; then
+            echo "::error::No se pudo leer versionName de app/build.gradle.kts"; exit 1
+          fi
+          if [ -n "$INPUT_VERSION" ]; then
+            # Dispatch manual: la versión tipeada debe coincidir con gradle.
+            if [ "$INPUT_VERSION" != "$GRADLE_VERSION" ]; then
+              echo "::error::La versión tipeada '$INPUT_VERSION' != versionName de build.gradle.kts '$GRADLE_VERSION'"
+              exit 1
+            fi
+            echo "Dispatch validado: $INPUT_VERSION"
+          else
+            # Tag: el nombre debe ser v<versionName> Y el commit estar en main.
+            TAG="${GITHUB_REF_NAME}"
+            if [ "v$GRADLE_VERSION" != "$TAG" ]; then
+              echo "::error::El tag '$TAG' no coincide con v + versionName (esperado 'v$GRADLE_VERSION')"
+              exit 1
+            fi
+            if ! git branch -r --contains "$GITHUB_SHA" | grep -q 'origin/main'; then
+              echo "::error::El commit del tag no está en main — los releases solo se ejecutan desde main"
+              exit 1
+            fi
+            echo "Tag validado: $TAG sobre commit de main"
+          fi
+
+      - name: Configurar JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # El keystore se guarda como secret en base64 y se decodifica a un
+      # archivo temporal del runner ($RUNNER_TEMP se destruye al acabar el job).
+      - name: Decodificar keystore
+        run: |
+          echo "${{ secrets.SIGNING_KEYSTORE }}" | base64 -d > $RUNNER_TEMP/valenmetro.jks
+
+      # keystore.properties temporal apuntando al keystore decodificado.
+      # app/build.gradle.kts signingConfigs.release lo lee igual que en local.
+      # (GitHub enmascara los secrets en los logs automáticamente.)
+      - name: Crear keystore.properties
+        run: |
+          cat > keystore.properties <<EOF
+          storeFile=$RUNNER_TEMP/valenmetro.jks
+          storePassword=${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
+          keyAlias=${{ secrets.SIGNING_KEY_ALIAS }}
+          keyPassword=${{ secrets.SIGNING_KEY_PASSWORD }}
+          EOF
+
+      # Construye el AAB firmado (lee keystore.properties recién creado).
+      - name: Build release AAB
+        run: ./gradlew bundleRelease
+
+      # Sube el AAB a Google Play Console usando la service account.
+      # (El input `tracks` reemplaza al deprecado `track` de la acción.)
+      - name: Subir a Play Console
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.gosplan.valenmetro
+          releaseFiles: app/build/outputs/bundle/release/app-release.aab
+          tracks: ${{ github.event.inputs.track || 'internal' }}
+          status: completed
+
+      # También deja el AAB como artifact descargable (por si quieres inspeccionarlo).
+      - name: Subir AAB como artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-aab
+          path: app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error

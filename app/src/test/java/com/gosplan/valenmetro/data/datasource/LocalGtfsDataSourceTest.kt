@@ -3,6 +3,7 @@ package com.gosplan.valenmetro.data.datasource
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
+import com.gosplan.valenmetro.model.ErrorReason
 import com.gosplan.valenmetro.model.TrainResult
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
@@ -94,6 +95,11 @@ class LocalGtfsDataSourceTest {
 
     // ─── getNextTrains: error cases (deterministic) ──────────────────────
 
+    // Note: STALE_DATA detection (GTFS expired) is implemented in LocalGtfsDataSource.getNextTrains
+    // but not tested here because the test assets contain valid data until 2026-12-26.
+    // STALE_DATA will be triggered automatically when today > max(calendar_dates.date).
+    // Manual verification: after 2026-12-26, the app should show "Horarios desactualizados".
+
     @Test
     fun `getNextTrains returns Error before loadData`() = runTest {
         val unloadedSource = LocalGtfsDataSource(context)
@@ -101,7 +107,9 @@ class LocalGtfsDataSourceTest {
         val result = unloadedSource.getNextTrains(stopId = 70, limit = 10)
 
         assertThat(result).isInstanceOf(TrainResult.Error::class.java)
-        assertThat((result as TrainResult.Error).reason).isEqualTo("GTFS data not loaded")
+        val error = result as TrainResult.Error
+        assertThat(error.reason).isEqualTo("GTFS data not loaded")
+        assertThat(error.errorType).isEqualTo(ErrorReason.NETWORK_ERROR)
     }
 
     @Test
@@ -111,6 +119,7 @@ class LocalGtfsDataSourceTest {
         val result = dataSource.getNextTrains(stopId = 99999, limit = 10)
 
         assertThat(result).isInstanceOf(TrainResult.Error::class.java)
+        assertThat((result as TrainResult.Error).errorType).isEqualTo(ErrorReason.NO_DATA)
     }
 
     @Test
@@ -121,6 +130,7 @@ class LocalGtfsDataSourceTest {
         val result = dataSource.getNextTrains(stopId = 70, limit = 0)
 
         assertThat(result).isInstanceOf(TrainResult.Error::class.java)
+        assertThat((result as TrainResult.Error).errorType).isEqualTo(ErrorReason.NO_DATA)
     }
 
     // ─── getNextTrains: success cases (time-dependent, assume-gated) ─────

@@ -7,6 +7,12 @@
     <string name="header_min">MIN</string>
     <string name="loading">Cargando horarios…</string>
     <string name="no_trains">No hay próximos trenes</string>
+    <string name="service_ended">Servicio finalizado por hoy</string>
+    <string name="no_data">Sin datos disponibles</string>
+    <string name="station_closed">Estación cerrada</string>
+    <string name="network_error">Error de conexión</string>
+    <string name="stale_data">Horarios desactualizados</string>
+    <string name="retry">Reintentar</string>
     <string name="last_update_prefix">Actualizado:</string>
     <string name="arriving">>>></string>
     <string name="personal_message">APP creada por TheNorthCode</string>
@@ -34,8 +40,19 @@
 
     <!-- Theme selector -->
     <string name="theme_button">Tema</string>
+    <string name="settings_button">Ajustes</string>
     <string name="theme_selector_title">SELECCIONA TEMA</string>
     <string name="theme_selector_cancel">CANCELAR</string>
+
+    <!-- Settings screen -->
+    <string name="settings_title">AJUSTES</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_show_arrival_time">Mostrar hora de llegada</string>
+    <string name="settings_back_button">VOLVER</string>
+    <string name="settings_language">Idioma</string>
+    <string name="language_spanish">Español</string>
+    <string name="language_valencian">Valencià</string>
+    <string name="star_toggle_favorite">Marcar como favorita</string>
 
     <!-- Provenance indicator (data source badge) -->
     <string name="provenance_live">● EN VIVO</string>
@@ -45,4 +62,6 @@
     <string name="incidencias_global_prefix">⚠ AVISO</string>
     <string name="incidencias_stop_prefix">⚠</string>
     <string name="incidencias_affected_lines">Líneas afectadas: %1$s</string>
+    <string name="incidencia_expanded">Aviso expandido</string>
+    <string name="incidencia_collapsed">Aviso contraído</string>
 </resources>

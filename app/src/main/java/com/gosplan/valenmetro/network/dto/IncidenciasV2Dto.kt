@@ -6,17 +6,22 @@ import kotlinx.serialization.Serializable
 /**
  * Response wrapper for `GET /v2/incidencias`.
  *
- * ## Phase 0 discovery (CRITICAL)
+ * ## Phase 0 discovery (revised after live-API verification)
  *
- * - `ai_classification` is ALWAYS null in production despite
- *   `ai_classification_enabled: true`. Kept nullable in the DTO for forward
- *   compatibility but MUST NOT be used in business logic.
- * - `affected_stops` is ALWAYS null — per-stop filtering uses line intersection
+ * - `ai_classification` is NOT always null: `is_incident` is populated for some
+ *   `/v2/incidencias` weather alerts (e.g. sample 10955288) and is read as the
+ *   PRIMARY weather signal by
+ *   [com.gosplan.valenmetro.data.incidencias.isWeatherAlert]. It remains null on
+ *   the `/incidencias/parse` path and for unclassified items (e.g. AMARILLO
+ *   level sample 10955308). The raw `service_suspended`/`service_delayed`
+ *   sub-fields are NOT captured by [AiClassificationDto] (see discovery #1563).
+ * - `affected_stops` is always null — per-stop filtering uses line intersection
  *   only via [com.gosplan.valenmetro.data.incidencias.classifyIncidencia].
- * - `severity` is always 0 and `severity_text` always "Unknown" — severity-based
+ * - `severity` is typically 0 and `severity_text` "Unknown" — severity-based
  *   classification is non-viable.
  *
  * @see <a href="engram:discovery/metroapi-incidencias-dto">Phase 0 verified shape</a>
+ * @see <a href="engram:discovery/incidencias-dto-mapper-service-fields">DTO mapper service-fields</a>
  */
 @Serializable
 data class IncidenciasV2ResponseDto(
@@ -50,8 +55,9 @@ data class IncidenciasV2DataDto(
  * - [incidentTypes]: human-readable categories (e.g. "Retrasos").
  * - [start]: the originating event with timestamp and text.
  *
- * Fields retained for forward compatibility but currently unpopulated:
- * - [aiClassification]: ALWAYS null — see Phase 0 note above.
+ * Fields whose population is partial or unused by classification:
+ * - [aiClassification]: `is_incident` is populated for some V2 weather alerts
+ *   and read by `isWeatherAlert`; null on the parse path and unclassified items.
  * - [affectedStops]: ALWAYS null — per-stop uses line intersection.
  */
 @Serializable
@@ -88,10 +94,15 @@ data class IncidenciaEventDto(
 )
 
 /**
- * AI classification container — ALWAYS null in production today.
+ * AI classification container.
  *
- * Retained so that if MetroAPI starts emitting real data, deserialization will
- * not break. Business logic MUST NOT depend on any field here.
+ * MetroAPI populates `is_incident` for some `/v2/incidencias` weather alerts
+ * (e.g. sample 10955288); [isIncident] is read as the PRIMARY weather signal by
+ * [com.gosplan.valenmetro.data.incidencias.isWeatherAlert]. It is null on the
+ * `/incidencias/parse` path and for unclassified items (e.g. AMARILLO level
+ * sample 10955308). The raw `service_suspended`/`service_delayed` sub-fields are
+ * intentionally NOT modeled here (discovery #1563). The remaining fields are
+ * retained for forward compatibility.
  *
  * @see com.gosplan.valenmetro.model.AiClassification
  */

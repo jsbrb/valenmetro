@@ -2,8 +2,10 @@ package com.gosplan.valenmetro.data.datasource
 
 import android.content.Context
 import com.gosplan.valenmetro.model.CalendarDate
+import com.gosplan.valenmetro.model.ErrorReason
 import com.gosplan.valenmetro.model.Route
 import com.gosplan.valenmetro.model.Stop
+import com.gosplan.valenmetro.model.StopTime
 import com.gosplan.valenmetro.model.Train
 import com.gosplan.valenmetro.model.TrainResult
 import com.gosplan.valenmetro.model.Trip
@@ -30,20 +32,22 @@ class LocalGtfsDataSource(private val context: Context) : TrainDataSource {
     private var trips: Map<String, Trip> = emptyMap()
     private var calendarDates: List<CalendarDate> = emptyList()
     private var stops: List<Stop> = emptyList()
+    private var stopTimesIndex: Map<Int, List<StopTime>> = emptyMap()
     private var isLoaded = false
 
     /**
-     * Preloads routes, trips, calendar dates, and stops into memory.
+     * Preloads routes, trips, calendar dates, stops, and stop_times index into memory.
      *
-     * Must be called before [getStops] or [getNextTrains]. Stop times are NOT
-     * loaded here — they are streamed per query via
-     * [GtfsParser.parseStopTimesForStops].
+     * Must be called before [getStops] or [getNextTrains]. The stop_times index
+     * is built once to enable O(1) lookups per stop instead of scanning the
+     * entire file on every query.
      */
     override suspend fun loadData() {
         routes = GtfsParser.parseRoutes(context)
         trips = GtfsParser.parseTrips(context)
         calendarDates = GtfsParser.parseCalendarDates(context)
         stops = GtfsParser.parseStops(context)
+        stopTimesIndex = GtfsParser.parseStopTimesIndex(context)
         isLoaded = true
     }
 
@@ -57,10 +61,9 @@ class LocalGtfsDataSource(private val context: Context) : TrainDataSource {
     /**
      * Returns the set of line codes (route short names) serving the given stop.
      *
-     * Scans stop_times.txt for the given stop, resolves each trip to its route,
-     * and collects unique route short names. This enables per-stop incidencia
-     * classification — only incidents affecting lines that actually serve this
-     * station are shown in the per-stop section.
+     * Uses the pre-built stop_times index for O(1) lookup per stop.
+     * This enables per-stop incidencia classification — only incidents affecting
+     * lines that actually serve this station are shown in the per-stop section.
      *
      * @param stopId GTFS stop_id.
      * @return Line codes as strings (e.g. `setOf("1", "3", "7")`), or empty set
@@ -69,11 +72,7 @@ class LocalGtfsDataSource(private val context: Context) : TrainDataSource {
     override suspend fun getLinesForStop(stopId: Int): Set<String> {
         if (!isLoaded) return emptySet()
 
-        val stopTimes = GtfsParser.parseStopTimesForStops(
-            context,
-            setOf(stopId),
-            trips.keys // all trips — we want every line serving this stop, not just active ones
-        )
+        val stopTimes = stopTimesIndex[stopId] ?: return emptySet()
 
         return stopTimes.mapNotNull { st ->
             val trip = trips[st.tripId]
@@ -93,12 +92,18 @@ class LocalGtfsDataSource(private val context: Context) : TrainDataSource {
      */
     override suspend fun getNextTrains(stopId: Int, limit: Int): TrainResult {
         if (!isLoaded) {
-            return TrainResult.Error("GTFS data not loaded")
+            return TrainResult.Error("GTFS data not loaded", ErrorReason.NETWORK_ERROR)
         }
 
         val today = LocalDate.now()
         val todayStr = today.format(DateTimeFormatter.ofPattern("yyyyMMdd"))
         val nowSeconds = currentSecondsSinceMidnight()
+
+        // Step 0: Check if GTFS data has expired (today > last date in calendar_dates)
+        val maxDate = calendarDates.maxOfOrNull { it.date }
+        if (maxDate != null && todayStr > maxDate) {
+            return TrainResult.Error("GTFS data expired: today=$todayStr > max=$maxDate", ErrorReason.STALE_DATA)
+        }
 
         // Step 1: Get active service_ids for today
         val activeServiceIds = calendarDates
@@ -107,7 +112,7 @@ class LocalGtfsDataSource(private val context: Context) : TrainDataSource {
             .toSet()
 
         if (activeServiceIds.isEmpty()) {
-            return TrainResult.Error("No active service for $todayStr")
+            return TrainResult.Error("No active service for $todayStr", ErrorReason.SERVICE_ENDED)
         }
 
         // Step 2: Get active trip_ids for those services
@@ -115,15 +120,12 @@ class LocalGtfsDataSource(private val context: Context) : TrainDataSource {
         val activeTripIds = activeTrips.map { it.id }.toSet()
 
         if (activeTripIds.isEmpty()) {
-            return TrainResult.Error("No active trips for $todayStr")
+            return TrainResult.Error("No active trips for $todayStr", ErrorReason.SERVICE_ENDED)
         }
 
-        // Step 3: Stream stop_times for our stop and active trips
-        val stopTimes = GtfsParser.parseStopTimesForStops(
-            context,
-            setOf(stopId),
-            activeTripIds
-        )
+        // Step 3: Get stop_times from index (O(1) lookup) and filter by active trips
+        val allStopTimes = stopTimesIndex[stopId] ?: emptyList()
+        val stopTimes = allStopTimes.filter { it.tripId in activeTripIds }
 
         // Step 4: Build Train list, filter future, sort, limit
         val trains = stopTimes
@@ -149,7 +151,7 @@ class LocalGtfsDataSource(private val context: Context) : TrainDataSource {
             .take(limit)
 
         return if (trains.isEmpty()) {
-            TrainResult.Error("No scheduled trains for stop $stopId")
+            TrainResult.Error("No scheduled trains for stop $stopId", ErrorReason.NO_DATA)
         } else {
             TrainResult.Scheduled(trains)
         }

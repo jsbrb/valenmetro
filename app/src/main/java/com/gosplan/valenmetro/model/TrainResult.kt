@@ -1,6 +1,32 @@
 package com.gosplan.valenmetro.model
 
 /**
+ * Classification of error reasons for [TrainResult.Error].
+ *
+ * Used to differentiate user-facing messages: "service ended" (normal after ~23:30),
+ * "no data" (API + GTFS both failed), "stale data" (GTFS expired), etc.
+ */
+enum class ErrorReason {
+    /** Metro service has ended for the day (normal, expected after closing time). */
+    SERVICE_ENDED,
+
+    /** No trains found for the requested stop/date (but service exists). */
+    NO_DATA,
+
+    /** MetroAPI station is closed (abierta=false). */
+    STATION_CLOSED,
+
+    /** Both API and GTFS fallback failed to produce data. */
+    NETWORK_ERROR,
+
+    /** GTFS calendar_dates has expired (today > last date in feed). */
+    STALE_DATA,
+
+    /** Catch-all for unexpected errors. */
+    UNKNOWN
+}
+
+/**
  * Sealed result type representing the provenance of train arrival data.
  *
  * Every call to [com.gosplan.valenmetro.data.datasource.TrainDataSource.getNextTrains]
@@ -37,7 +63,11 @@ sealed class TrainResult {
     /**
      * Both sources failed to produce data.
      *
-     * @property reason Human-readable explanation for logging/debugging.
+     * @property reason   Human-readable explanation for logging/debugging.
+     * @property errorType Classification of the error for user-facing messages.
      */
-    data class Error(val reason: String) : TrainResult()
+    data class Error(
+        val reason: String,
+        val errorType: ErrorReason = ErrorReason.UNKNOWN
+    ) : TrainResult()
 }

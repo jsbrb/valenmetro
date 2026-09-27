@@ -1,0 +1,52 @@
+name: CI
+
+# Se ejecuta en cada push a develop/main y en cada pull request contra ellas.
+on:
+  push:
+    branches: [ develop, main ]
+  pull_request:
+    branches: [ develop, main ]
+
+# Permite lanzar el workflow manualmente desde la pestaña Actions.
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      # JDK 21 — Gradle 8.11.1 no soporta Java 25 (rompe el JBR de Android Studio).
+      # En CI no hay JBR, pero pedimos 21 explícito, que es lo que usa el proyecto en CLI.
+      - name: Configurar JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      # Setup Gradle con cache automático de dependencias y wrapper.
+      # Reduce los builds siguientes de ~6-8 min a ~2-3 min.
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # Tests unitarios JVM (los mismos 148 que corremos en local).
+      - name: Tests unitarios
+        run: ./gradlew testDebugUnitTest
+
+      # Lint de Android (avisa de deprecaciones, problemas de calidad, etc.).
+      - name: Lint
+        run: ./gradlew lintDebug
+
+      # Build del APK de debug (sin firmar — no necesita keystore).
+      - name: Build debug APK
+        run: ./gradlew assembleDebug
+
+      # Sube el APK como artifact descargable desde la pestaña Actions.
+      - name: Subir APK de debug
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
