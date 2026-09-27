@@ -1,10 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  descendantFocusability="blocksDescendants" is REQUIRED here: ImageButton's
+  constructor calls setFocusable(true) AFTER XML attributes are applied, so
+  android:focusable="false" alone is silently overridden. A focusable
+  descendant makes AbsListView.hasFocusable() return true for the row, and
+  ListView then refuses to fire OnItemClick for it (documented AOSP behavior).
+  Blocking descendant focus keeps the row clickable while the star still
+  receives its own click events.
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
     android:padding="12dp"
-    android:gravity="center_vertical">
+    android:gravity="center_vertical"
+    android:descendantFocusability="blocksDescendants">
 
     <!-- Star button for favorites -->
     <ImageButton
