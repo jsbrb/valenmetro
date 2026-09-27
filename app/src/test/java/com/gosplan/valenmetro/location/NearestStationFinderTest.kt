@@ -2,6 +2,7 @@ package com.gosplan.valenmetro.location
 
 import com.gosplan.valenmetro.model.Stop
 import com.google.common.truth.Truth.assertThat
+import org.junit.After
 import org.junit.Test
 import java.util.Locale
 
@@ -12,6 +13,14 @@ import java.util.Locale
  * Torrent Avinguda id 107, Pl. Espanya id 24).
  */
 class NearestStationFinderTest {
+
+    /** Captured before each test (JUnit4 creates a fresh instance per test). */
+    private val originalLocale = Locale.getDefault()
+
+    @After
+    fun restoreLocale() {
+        Locale.setDefault(originalLocale)
+    }
 
     private val torrent = Stop(id = 17, name = "Torrent", lat = 39.4346466064, lon = -0.4609861076)
     private val torrentAv = Stop(id = 107, name = "Torrent Avinguda", lat = 39.4380, lon = -0.4660)

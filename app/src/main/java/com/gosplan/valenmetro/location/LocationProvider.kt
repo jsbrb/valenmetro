@@ -20,17 +20,21 @@ import kotlin.coroutines.resume
  * enough and the privacy footprint stays minimal.
  *
  * Strategy:
- * - API 30+: [LocationManager.getCurrentLocation] (GPS first, network fallback).
+ * - API 30+: [LocationManager.getCurrentLocation], NETWORK provider first
+ *   (coarse fix, fast, works indoors — exactly this feature's accuracy
+ *   class) with GPS as fallback. Each attempt gets its own half of the
+ *   total budget, so a pending GPS-less attempt can never starve the
+ *   network fallback (review finding R3-shared-timeout-starves-network).
  * - API 26–29: best recent [LocationManager.getLastKnownLocation] across
  *   providers; if none, one [LocationManager.requestSingleUpdate] (deprecated
- *   but functional below API 30).
- * - Everything is wrapped in a timeout and returns null on failure — callers
- *   render the "location unavailable" state, never crash.
+ *   but functional below API 30) bounded by the same half-budget rule.
+ * - Every failure mode returns null — callers render the "location
+ *   unavailable" state, never crash.
  */
 object LocationProvider {
 
-    /** How long to wait for a fix before giving up. */
-    private const val DEFAULT_TIMEOUT_MS = 10_000L
+    /** Total budget to obtain any fix (split across provider attempts). */
+    private const val DEFAULT_TIMEOUT_MS = 12_000L
 
     fun hasLocationPermission(context: Context): Boolean =
         ContextCompat.checkSelfPermission(
@@ -45,27 +49,29 @@ object LocationProvider {
     suspend fun currentLocation(
         context: Context,
         timeoutMs: Long = DEFAULT_TIMEOUT_MS
-    ): Location? = withTimeoutOrNull(timeoutMs) {
+    ): Location? {
         val lm = context.getSystemService(LocationManager::class.java)
-            ?: return@withTimeoutOrNull null
-        if (!hasLocationPermission(context)) return@withTimeoutOrNull null
+            ?: return null
+        if (!hasLocationPermission(context)) return null
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            getCurrentLocation(context, lm, LocationManager.GPS_PROVIDER)
-                ?: getCurrentLocation(context, lm, LocationManager.NETWORK_PROVIDER)
+        val attemptBudget = timeoutMs / 2
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            getCurrentLocation(context, lm, LocationManager.NETWORK_PROVIDER, attemptBudget)
+                ?: getCurrentLocation(context, lm, LocationManager.GPS_PROVIDER, attemptBudget)
         } else {
-            bestLastKnown(lm) ?: requestSingleUpdate(lm)
+            bestLastKnown(lm) ?: requestSingleUpdate(lm, attemptBudget)
         }
     }
 
-    /** One-shot location on API 30+; null if the provider is disabled. */
+    /** One-shot location on API 30+, bounded by its own [timeoutMs]. */
     private suspend fun getCurrentLocation(
         context: Context,
         lm: LocationManager,
-        provider: String
-    ): Location? {
-        if (!lm.isProviderEnabled(provider)) return null
-        return try {
+        provider: String,
+        timeoutMs: Long
+    ): Location? = withTimeoutOrNull(timeoutMs) {
+        if (!lm.isProviderEnabled(provider)) return@withTimeoutOrNull null
+        try {
             suspendCancellableCoroutine<Location?> { cont ->
                 lm.getCurrentLocation(provider, null, context.mainExecutor) { location ->
                     cont.resume(location)
@@ -80,18 +86,18 @@ object LocationProvider {
     /** Most recent fix across providers, or null when none was ever recorded. */
     private fun bestLastKnown(lm: LocationManager): Location? =
         listOf(
-            LocationManager.GPS_PROVIDER,
+            LocationManager.PASSIVE_PROVIDER,
             LocationManager.NETWORK_PROVIDER,
-            LocationManager.PASSIVE_PROVIDER
+            LocationManager.GPS_PROVIDER
         ).mapNotNull { provider ->
             runCatching {
                 if (lm.isProviderEnabled(provider)) lm.getLastKnownLocation(provider) else null
             }.getOrNull()
         }.maxByOrNull { it.time }
 
-    /** Active single fix for API 26–29 devices with no cached location. */
+    /** Active single fix for API 26–29 devices, bounded by [timeoutMs]. */
     @Suppress("DEPRECATION")
-    private suspend fun requestSingleUpdate(lm: LocationManager): Location? {
+    private suspend fun requestSingleUpdate(lm: LocationManager, timeoutMs: Long): Location? {
         val provider = when {
             lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) ->
                 LocationManager.NETWORK_PROVIDER
@@ -99,14 +105,16 @@ object LocationProvider {
                 LocationManager.GPS_PROVIDER
             else -> return null
         }
-        return try {
-            suspendCancellableCoroutine<Location?> { cont ->
-                lm.requestSingleUpdate(provider, { location ->
-                    cont.resume(location)
-                }, Looper.getMainLooper())
+        return withTimeoutOrNull(timeoutMs) {
+            try {
+                suspendCancellableCoroutine<Location?> { cont ->
+                    lm.requestSingleUpdate(provider, { location ->
+                        cont.resume(location)
+                    }, Looper.getMainLooper())
+                }
+            } catch (e: SecurityException) {
+                null
             }
-        } catch (e: SecurityException) {
-            null
         }
     }
 }

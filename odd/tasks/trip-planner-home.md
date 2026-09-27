@@ -70,6 +70,21 @@ line + destino por tren) para mostrar solo los trenes que sirven al viaje del us
 - Geocoder no disponible en dispositivos sin GMS → fallback a selector de estación.
 - Distancias en línea recta ≠ distancia caminando → etiqueta explícita en UI.
 
+## Hallazgos de review R3 (lineage review-076ad8bbe555b22b, aprobada) — follow-ups
+Corregidos en su momento (fix(nearest)):
+- Timeout compartido que mataba el fallback de red → presupuesto partido por intento, red primero.
+- Excepción sin capturar en locate() → try/catch con rethrow de CancellationException.
+- Ranking vacío sin estado → renderUnavailable().
+- Tests que mutaban el locale de la JVM sin restaurarlo.
+
+Pendientes (no bloqueantes, decididos como trabajo posterior):
+- COARSE-only en Android 12+ se difumina a escala ~km (R3-coarse-redaction):
+  decisión de producto pendiente — aceptar fuzz o pedir ACCESS_FINE_LOCATION.
+- bestLastKnown sin cota de antigüedad (R3-stale-last-known).
+- Callbacks de ubicación no desregistrados en cancelación (R3-cancel-leaves-callbacks).
+- formatDistance usa Locale.getDefault() en vez del idioma de la app (R3-distance-locale-mismatch).
+- Paths de degradación de NearestStationActivity sin tests Robolectric (R3-degradation-paths-untested).
+
 ## Registro de rutas por tarea
 | Tarea | Ruta | Evidencia del trigger |
 |-------|------|----------------------|

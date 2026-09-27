@@ -99,31 +99,50 @@ class NearestStationActivity : AppCompatActivity() {
     private fun locate() {
         renderStatus(getString(R.string.nearest_locating), actionLabel = null, action = null)
         lifecycleScope.launch {
-            val location = LocationProvider.currentLocation(this@NearestStationActivity)
-            if (location == null) {
-                renderStatus(
-                    getString(R.string.nearest_unavailable),
-                    actionLabel = getString(R.string.nearest_retry),
-                    action = { locate() }
+            try {
+                val location = LocationProvider.currentLocation(this@NearestStationActivity)
+                if (location == null) {
+                    renderUnavailable()
+                    return@launch
+                }
+
+                userLat = location.latitude
+                userLon = location.longitude
+
+                val stops = withContext(Dispatchers.IO) {
+                    GtfsParser.parseStops(this@NearestStationActivity)
+                }
+                val ranked = NearestStationFinder.nearestStops(
+                    stops, userLat, userLon, limit = NEAREST_LIMIT
                 )
-                return@launch
+
+                if (ranked.isEmpty()) {
+                    renderUnavailable()
+                    return@launch
+                }
+
+                adapter = NearestAdapter(ranked)
+                nearestList.adapter = adapter
+                nearestList.visibility = View.VISIBLE
+                statusArea.visibility = View.GONE
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // The screen promised graceful degradation (class KDoc):
+                // asset read or rendering failures must render the retry
+                // state, never crash the process.
+                renderUnavailable()
             }
-
-            userLat = location.latitude
-            userLon = location.longitude
-
-            val stops = withContext(Dispatchers.IO) {
-                GtfsParser.parseStops(this@NearestStationActivity)
-            }
-            val ranked = NearestStationFinder.nearestStops(
-                stops, userLat, userLon, limit = NEAREST_LIMIT
-            )
-
-            adapter = NearestAdapter(ranked)
-            nearestList.adapter = adapter
-            nearestList.visibility = View.VISIBLE
-            statusArea.visibility = View.GONE
         }
+    }
+
+    /** Retryable "location unavailable" state (no fix, empty ranking, IO failure). */
+    private fun renderUnavailable() {
+        renderStatus(
+            getString(R.string.nearest_unavailable),
+            actionLabel = getString(R.string.nearest_retry),
+            action = { locate() }
+        )
     }
 
     /** Denied-permission state: explanation + shortcut to the board. */

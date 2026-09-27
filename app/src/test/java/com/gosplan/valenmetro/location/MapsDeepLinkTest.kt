@@ -1,13 +1,23 @@
 package com.gosplan.valenmetro.location
 
 import com.google.common.truth.Truth.assertThat
+import org.junit.After
 import org.junit.Test
+import java.util.Locale
 
 /**
  * JVM tests for the Google Maps deep-link builder. The URL contract is
  * documented at developers.google.com/maps/documentation/urls/get-started.
  */
 class MapsDeepLinkTest {
+
+    /** Captured before each test (JUnit4 creates a fresh instance per test). */
+    private val originalLocale = Locale.getDefault()
+
+    @After
+    fun restoreLocale() {
+        Locale.setDefault(originalLocale)
+    }
 
     @Test
     fun `builds the universal walking directions url`() {
