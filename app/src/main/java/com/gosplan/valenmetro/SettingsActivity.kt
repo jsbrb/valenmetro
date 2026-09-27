@@ -1,6 +1,5 @@
 package com.gosplan.valenmetro
 
-import android.content.res.Configuration
 import android.graphics.Typeface
 import android.os.Bundle
 import android.view.WindowManager
@@ -11,7 +10,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import java.util.Locale
 
 /**
  * Settings screen with retro LED aesthetic.
@@ -25,6 +23,11 @@ import java.util.Locale
  * keeps screen on, handles edge-to-edge insets.
  */
 class SettingsActivity : AppCompatActivity() {
+
+    override fun attachBaseContext(newBase: android.content.Context) {
+        // Apply the user-selected app language before any resource is read.
+        super.attachBaseContext(LocaleHelper.wrap(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -257,12 +260,10 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun applyLocale(languageCode: String) {
-        val locale = Locale(languageCode)
-        Locale.setDefault(locale)
-        val config = Configuration(resources.configuration)
-        config.setLocale(locale)
-        resources.updateConfiguration(config, resources.displayMetrics)
-        // Recreate activity to apply new locale
+        // Language is already persisted by the caller. Recreating the activity
+        // re-runs attachBaseContext → LocaleHelper.wrap, which loads every
+        // string resource in the new language. MainActivity picks the change
+        // up in its own onResume (LocaleHelper.needsUpdate → recreate).
         recreate()
     }
 }

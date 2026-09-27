@@ -132,11 +132,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var incidenciasBanner: LinearLayout
     private lateinit var stopIncidencia: LinearLayout
 
+    override fun attachBaseContext(newBase: android.content.Context) {
+        // Apply the user-selected app language before any resource is read.
+        super.attachBaseContext(LocaleHelper.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        // Apply saved locale
-        applyLocale(SettingsManager.getLanguage(this))
 
         // Keep screen on — this is a station display
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -252,6 +254,14 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+
+        // Language changed in Settings while we were paused → recreate so
+        // every string resource reloads in the new locale (attachBaseContext
+        // re-wraps with the stored language on recreation).
+        if (LocaleHelper.needsUpdate(this)) {
+            recreate()
+            return
+        }
 
         // Reload theme in case it was changed and user navigated back
         val newColors = ThemeManager.getColors(this)
@@ -510,6 +520,13 @@ class MainActivity : AppCompatActivity() {
 
                         val stationName = view.findViewById<TextView>(R.id.stationName)
                         val starButton = view.findViewById<ImageButton>(R.id.starButton)
+
+                        // ImageButton's constructor forces focusable=true AFTER XML
+                        // attributes are applied — override it here (post-inflation),
+                        // otherwise the row's hasFocusable() makes ListView skip
+                        // OnItemClick for the entire row.
+                        starButton.isFocusable = false
+                        starButton.isFocusableInTouchMode = false
 
                         stationName.text = item.stop.name.uppercase()
                         stationName.setTextColor(colors.primary)
@@ -1039,13 +1056,5 @@ class MainActivity : AppCompatActivity() {
             .edit()
             .putString("favorite_stops", jsonArray.toString())
             .apply()
-    }
-
-    private fun applyLocale(languageCode: String) {
-        val locale = java.util.Locale(languageCode)
-        java.util.Locale.setDefault(locale)
-        val config = android.content.res.Configuration(resources.configuration)
-        config.setLocale(locale)
-        resources.updateConfiguration(config, resources.displayMetrics)
     }
 }

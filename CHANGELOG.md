@@ -13,12 +13,17 @@
 - Estaciones recientes: las últimas 5 estaciones seleccionadas aparecen al tope del selector con encabezado "RECIENTES"
 - Estaciones favoritas: botón ★ por fila para marcar/desmarcar, sección "★ FAVORITAS" al tope del selector
 - Localización valenciana: todas las strings de la UI traducidas al valenciano (`values-ca/`)
+- Selector de idioma en Ajustes (Español/Valencià): el cambio aplica a TODA la app vía `attachBaseContext` + `LocaleHelper` (patrón `createConfigurationContext`), con recreate automático de las actividades abiertas
+- Botón VOLVER en la pantalla de Ajustes (mismo estilo que InfoActivity)
 
 ### Fixed
 - Crash al rotar a landscape: el `loadingSpinner` ahora existe en `layout-land/activity_main.xml` (faltaba desde el merge de `feature/loading-on-station-change`)
+- Estación no seleccionable en el desplegable: el `ImageButton` de la estrella fuerza `focusable=true` en su constructor (ignora el atributo XML), y un descendiente focusable hace que `AbsListView` bloquee `OnItemClick` en TODA la fila. Corregido con `descendantFocusability="blocksDescendants"` en la raíz de la fila + override programático `isFocusable=false`. Verificado en emulador con taps reales
+- Instancias duplicadas de `MainActivity` apiladas (relanzamientos desde Android Studio/adb sobre instancia viva creaban una segunda Activity con su propio diálogo debajo): `launchMode="singleTask"`
 
 ### Changed
 - Hora de llegada: ahora es opcional, controlada por Ajustes (OFF por defecto). Antes se mostraba siempre
+- Tipografía uniforme en Ajustes: estilos `LedText.SettingsTitle/SettingsOption/SettingsValue` (misma fuente y tamaño en todas las opciones)
 - Countdown optimizado: actualiza solo el texto de los minutos en vez de re-inflar todas las filas cada segundo (mejor rendimiento y preserva el foco de TalkBack)
 - Índice stop_times: construido una vez en `loadData()` para lookups O(1) por estación en vez de escanear 6.4MB en cada query
 
@@ -30,6 +35,7 @@
 - Método `retry()` en `MainViewModel` para reintentar la carga tras un fallo
 - Método `refresh()` en `MainViewModel` para refresh manual con throttle
 - `SettingsManager` para preferencias de usuario (mismo patrón que `ThemeManager`)
+- `LocaleHelper` para el idioma por-app: wrap de contexto con `createConfigurationContext` + detección de cambio para recreate; reemplaza el `resources.updateConfiguration` deprecado
 - `SettingsActivity` con estética LED retro coherente con el resto de la app
 - Test JVM de paridad de IDs entre layouts (`LayoutParityTest`): detecta automáticamente cuando un feature se agrega a una orientación pero no a la otra
 - Tests actualizados para verificar el `errorType` en `LocalGtfsDataSourceTest` y `RemoteMetroApiDataSourceTest`

@@ -24,13 +24,10 @@
                 <!-- Title -->
                 <TextView
                     android:id="@+id/settingsTitle"
+                    style="@style/LedText.SettingsTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/settings_title"
-                    android:textColor="@color/amber"
-                    android:textSize="24sp"
-                    android:textStyle="bold"
-                    android:fontFamily="monospace"
                     android:gravity="center"
                     android:layout_marginBottom="24dp" />
 
@@ -48,21 +45,17 @@
 
                     <TextView
                         android:id="@+id/themeLabel"
+                        style="@style/LedText.SettingsOption"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="@string/settings_theme"
-                        android:textColor="@color/amber"
-                        android:textSize="16sp"
-                        android:fontFamily="monospace" />
+                        android:text="@string/settings_theme" />
 
                     <TextView
                         android:id="@+id/currentTheme"
+                        style="@style/LedText.SettingsValue"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textColor="@color/amber_dim"
-                        android:textSize="14sp"
-                        android:fontFamily="monospace" />
+                        android:layout_height="wrap_content" />
                 </LinearLayout>
 
                 <!-- Show arrival time row -->
@@ -75,13 +68,11 @@
 
                     <TextView
                         android:id="@+id/arrivalTimeLabel"
+                        style="@style/LedText.SettingsOption"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="@string/settings_show_arrival_time"
-                        android:textColor="@color/amber"
-                        android:textSize="16sp"
-                        android:fontFamily="monospace" />
+                        android:text="@string/settings_show_arrival_time" />
 
                     <androidx.appcompat.widget.SwitchCompat
                         android:id="@+id/showArrivalTimeSwitch"
@@ -103,21 +94,17 @@
 
                     <TextView
                         android:id="@+id/languageLabel"
+                        style="@style/LedText.SettingsOption"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="@string/settings_language"
-                        android:textColor="@color/amber"
-                        android:textSize="16sp"
-                        android:fontFamily="monospace" />
+                        android:text="@string/settings_language" />
 
                     <TextView
                         android:id="@+id/currentLanguage"
+                        style="@style/LedText.SettingsValue"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textColor="@color/amber_dim"
-                        android:textSize="14sp"
-                        android:fontFamily="monospace" />
+                        android:layout_height="wrap_content" />
                 </LinearLayout>
 
             </LinearLayout>
