@@ -40,8 +40,15 @@
 
     <!-- Theme selector -->
     <string name="theme_button">Tema</string>
+    <string name="settings_button">Ajustos</string>
     <string name="theme_selector_title">SELECCIONA TEMA</string>
     <string name="theme_selector_cancel">CANCEL·LAR</string>
+
+    <!-- Settings screen -->
+    <string name="settings_title">AJUSTOS</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_show_arrival_time">Mostrar hora d\'arribada</string>
+    <string name="star_toggle_favorite">Marcar com a favorita</string>
 
     <!-- Provenance indicator (data source badge) -->
     <string name="provenance_live">● EN VIU</string>

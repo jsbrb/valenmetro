@@ -22,6 +22,9 @@
 
         <activity
             android:name=".InfoActivity" />
+
+        <activity
+            android:name=".SettingsActivity" />
     </application>
 
 </manifest>

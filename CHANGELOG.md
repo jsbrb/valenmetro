@@ -12,6 +12,7 @@
 - Estado vacío en selector: muestra "Sin resultados" cuando el filtro no encuentra estaciones
 - Estaciones recientes: las últimas 5 estaciones seleccionadas aparecen al tope del selector
 - Estaciones favoritas: long-press para marcar/desmarcar, indicador ★ en la lista, aparecen antes que las recientes
+- Localización valenciana: todas las strings de la UI traducidas al valenciano (`values-ca/`)
 
 ### Fixed
 - Crash al rotar a landscape: el `loadingSpinner` ahora existe en `layout-land/activity_main.xml` (faltaba desde el merge de `feature/loading-on-station-change`)

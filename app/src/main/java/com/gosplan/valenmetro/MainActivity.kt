@@ -121,7 +121,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var personalMessage: TextView
     private lateinit var exitButton: TextView
     private lateinit var infoButton: ImageButton
-    private lateinit var themeButton: ImageButton
+    private lateinit var settingsButton: ImageButton
     private lateinit var topSeparator: View
     private lateinit var headerRow: LinearLayout
     private lateinit var headerSeparator: View
@@ -168,7 +168,7 @@ class MainActivity : AppCompatActivity() {
         personalMessage = findViewById(R.id.personalMessage)
         exitButton = findViewById(R.id.exitButton)
         infoButton = findViewById(R.id.infoButton)
-        themeButton = findViewById(R.id.themeButton)
+        settingsButton = findViewById(R.id.settingsButton)
         topSeparator = findViewById(R.id.topSeparator)
         headerRow = findViewById(R.id.headerRow)
         headerSeparator = findViewById(R.id.headerSeparator)
@@ -218,7 +218,9 @@ class MainActivity : AppCompatActivity() {
         }
 
         // Theme button: open theme selector
-        themeButton.setOnClickListener { showThemeSelector() }
+        settingsButton.setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
 
         // Apply theme colors to all views
         applyTheme()
@@ -397,109 +399,29 @@ class MainActivity : AppCompatActivity() {
         // but the provenance badge color is set per-result in updateUI.
     }
 
-    private fun showThemeSelector() {
-        val currentTheme = ThemeManager.getCurrentTheme(this)
-        val colors = themeColors
-
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, 16, 0, 0)
-        }
-
-        var dialog: AlertDialog? = null
-
-        ThemeManager.Theme.values().forEach { theme ->
-            val themeColors = ThemeManager.getColorsForTheme(theme)
-            val isSelected = theme == currentTheme
-            val label = if (isSelected) "\u25CF ${theme.displayName}" else "  ${theme.displayName}"
-
-            val optionView = TextView(this).apply {
-                text = label
-                setTextColor(themeColors.primary)
-                textSize = 20f
-                typeface = android.graphics.Typeface.MONOSPACE
-                letterSpacing = 0.1f
-                setPadding(32, 20, 32, 20)
-                isClickable = true
-                isFocusable = true
-                setOnClickListener {
-                    ThemeManager.saveTheme(this@MainActivity, theme)
-                    this@MainActivity.themeColors = ThemeManager.getColors(this@MainActivity)
-                    applyTheme()
-                    // Re-render from cached ViewModel state — a theme change
-                    // is purely visual and needs no network refetch.
-                    lastTrainResult?.let { updateUI(it) }
-                    lastIncidenciasDisplay?.let { renderIncidencias(it) }
-                    dialog?.dismiss()
-                }
-            }
-            container.addView(optionView)
-        }
-
-        dialog = AlertDialog.Builder(this, R.style.StationSelectorDialog)
-            .setTitle(getString(R.string.theme_selector_title))
-            .setView(container)
-            .setNegativeButton(getString(R.string.theme_selector_cancel), null)
-            .create()
-
-        dialog.setOnShowListener {
-            // Apply current theme color to dialog chrome
-            val titleView = dialog.findViewById<TextView>(
-                resources.getIdentifier("alertTitle", "id", packageName)
-            )
-            titleView?.setTextColor(colors.primary)
-
-            val negativeButton = dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
-            negativeButton?.setTextColor(colors.primary)
-        }
-
-        dialog.show()
-    }
-
     // ── Station Selector ──────────────────────────────────────────────
+
+    /**
+     * Represents an item in the station selector list: either a section header
+     * or an actual station.
+     */
+    private sealed class SelectorItem {
+        data class Header(val title: String) : SelectorItem()
+        data class Station(val stop: Stop) : SelectorItem()
+    }
 
     private fun showStationSelector() {
         if (stops.isEmpty()) return
 
         val currentStopId = viewModel.selectedStopId.value
         val colors = themeColors
-        val allStationNames = stops.map { it.name.uppercase() }
-        val favorites = getFavoriteStops()
+        var favorites = getFavoriteStops()
         val recents = getRecentStops()
 
-        // Build ordered list: favorites, recents (not in favorites), then all others
-        val orderedStops = mutableListOf<Stop>()
+        // Build ordered list with section headers
         val favoriteStops = stops.filter { it.id in favorites }
         val recentStops = stops.filter { it.id in recents && it.id !in favorites }
         val otherStops = stops.filter { it.id !in favorites && it.id !in recents }
-        
-        orderedStops.addAll(favoriteStops)
-        orderedStops.addAll(recentStops)
-        orderedStops.addAll(otherStops)
-        
-        val orderedNames = orderedStops.map { it.name.uppercase() }
-
-        // ── Custom adapter that styles each item with retro LED look ──
-        val filteredNames = ArrayList(orderedNames)
-        val adapter = object : ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, filteredNames) {
-            override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
-                val view = super.getView(position, convertView, parent)
-                val text = view as TextView
-                text.setTextColor(colors.primary)
-                text.textSize = 16f
-                text.typeface = android.graphics.Typeface.MONOSPACE
-                text.setPadding(24, 12, 24, 12)
-                
-                // Add star indicator for favorites
-                val stopName = filteredNames[position]
-                val stop = orderedStops.find { it.name.uppercase() == stopName }
-                if (stop != null && stop.id in favorites) {
-                    text.text = "★ $stopName"
-                }
-                
-                return view
-            }
-        }
 
         // ── Build custom dialog layout programmatically ──
         val container = LinearLayout(this).apply {
@@ -514,6 +436,104 @@ class MainActivity : AppCompatActivity() {
             setHintTextColor(colors.dim)
         }
         container.addView(searchField)
+
+        // ── Custom adapter with headers and station rows ──
+        val items = mutableListOf<SelectorItem>()
+        val filteredItems = mutableListOf<SelectorItem>()
+
+        fun rebuildItems(query: String = "") {
+            items.clear()
+            val normalizedQuery = normalizeAccents(query)
+
+            // Favorites section
+            val filteredFavorites = if (query.isEmpty()) {
+                favoriteStops
+            } else {
+                favoriteStops.filter { normalizeAccents(it.name).contains(normalizedQuery, ignoreCase = true) }
+            }
+            if (filteredFavorites.isNotEmpty()) {
+                items.add(SelectorItem.Header("★ FAVORITAS"))
+                filteredFavorites.forEach { items.add(SelectorItem.Station(it)) }
+            }
+
+            // Recents section
+            val filteredRecents = if (query.isEmpty()) {
+                recentStops
+            } else {
+                recentStops.filter { normalizeAccents(it.name).contains(normalizedQuery, ignoreCase = true) }
+            }
+            if (filteredRecents.isNotEmpty()) {
+                items.add(SelectorItem.Header("RECIENTES"))
+                filteredRecents.forEach { items.add(SelectorItem.Station(it)) }
+            }
+
+            // All stations section
+            val filteredOthers = if (query.isEmpty()) {
+                otherStops
+            } else {
+                otherStops.filter { normalizeAccents(it.name).contains(normalizedQuery, ignoreCase = true) }
+            }
+            if (filteredOthers.isNotEmpty()) {
+                items.add(SelectorItem.Header("TODAS"))
+                filteredOthers.forEach { items.add(SelectorItem.Station(it)) }
+            }
+        }
+
+        rebuildItems()
+        filteredItems.addAll(items)
+
+        val adapter = object : android.widget.BaseAdapter() {
+            override fun getCount() = filteredItems.size
+            override fun getItem(position: Int) = filteredItems[position]
+            override fun getItemId(position: Int) = position.toLong()
+            override fun isEnabled(position: Int) = filteredItems[position] is SelectorItem.Station
+
+            override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
+                val item = filteredItems[position]
+                return when (item) {
+                    is SelectorItem.Header -> {
+                        val textView = convertView as? TextView ?: TextView(this@MainActivity).apply {
+                            setTextColor(colors.dim)
+                            textSize = 12f
+                            typeface = android.graphics.Typeface.MONOSPACE
+                            setPadding(24, 16, 24, 8)
+                        }
+                        textView.text = item.title
+                        textView
+                    }
+                    is SelectorItem.Station -> {
+                        val view = convertView?.takeIf { it.tag == "station" }
+                            ?: layoutInflater.inflate(R.layout.item_station_row, parent, false).apply { tag = "station" }
+
+                        val stationName = view.findViewById<TextView>(R.id.stationName)
+                        val starButton = view.findViewById<ImageButton>(R.id.starButton)
+
+                        stationName.text = item.stop.name.uppercase()
+                        stationName.setTextColor(colors.primary)
+
+                        val isFavorite = item.stop.id in favorites
+                        starButton.setImageResource(
+                            if (isFavorite) R.drawable.ic_star_filled else R.drawable.ic_star_outline
+                        )
+                        starButton.setColorFilter(colors.primary)
+
+                        // Star click: toggle favorite
+                        starButton.setOnClickListener {
+                            toggleFavoriteStop(item.stop.id)
+                            favorites = getFavoriteStops()
+                            // Refresh the list
+                            val query = searchField.text.toString()
+                            filteredItems.clear()
+                            rebuildItems(query)
+                            filteredItems.addAll(items)
+                            notifyDataSetChanged()
+                        }
+
+                        view
+                    }
+                }
+            }
+        }
 
         // ListView for filtered stations
         val listView = ListView(this).apply {
@@ -561,19 +581,14 @@ class MainActivity : AppCompatActivity() {
 
             override fun afterTextChanged(s: Editable?) {
                 val query = s.toString().trim()
-                filteredNames.clear()
-                if (query.isEmpty()) {
-                    filteredNames.addAll(orderedNames)
-                } else {
-                    val normalizedQuery = normalizeAccents(query)
-                    orderedNames.filterTo(filteredNames) {
-                        normalizeAccents(it).contains(normalizedQuery, ignoreCase = true)
-                    }
-                }
+                filteredItems.clear()
+                rebuildItems(query)
+                filteredItems.addAll(items)
                 adapter.notifyDataSetChanged()
-                
+
                 // Show/hide empty state
-                emptyMessage.visibility = if (filteredNames.isEmpty() && query.isNotEmpty()) {
+                val hasStations = filteredItems.any { it is SelectorItem.Station }
+                emptyMessage.visibility = if (!hasStations && query.isNotEmpty()) {
                     View.VISIBLE
                 } else {
                     View.GONE
@@ -583,9 +598,9 @@ class MainActivity : AppCompatActivity() {
 
         // ── Station click: select, save, and close ──
         listView.setOnItemClickListener { _, _, position, _ ->
-            val selectedName = filteredNames[position].removePrefix("★ ")
-            val selected = orderedStops.find { it.name.uppercase() == selectedName }
-            if (selected != null) {
+            val item = filteredItems[position]
+            if (item is SelectorItem.Station) {
+                val selected = item.stop
                 stationName.text = selected.name.uppercase()
 
                 // Add to recents
@@ -604,21 +619,9 @@ class MainActivity : AppCompatActivity() {
 
                 // Recompute stop lines and refresh trains + incidencias
                 viewModel.selectStop(selected.id)
-            }
-            dialog.dismiss()
-        }
 
-        // ── Long-press: toggle favorite ──
-        listView.setOnItemLongClickListener { _, _, position, _ ->
-            val selectedName = filteredNames[position].removePrefix("★ ")
-            val selected = orderedStops.find { it.name.uppercase() == selectedName }
-            if (selected != null) {
-                toggleFavoriteStop(selected.id)
-                // Refresh the dialog to show updated favorites
                 dialog.dismiss()
-                showStationSelector()
             }
-            true
         }
 
         // Auto-open keyboard when dialog appears
@@ -640,17 +643,6 @@ class MainActivity : AppCompatActivity() {
         dialog.show()
 
         // Pin the dialog window to a fixed height (~75% of the screen).
-        //
-        // AlertDialog defaults to WRAP_CONTENT: as the user types and the
-        // filter shrinks the station list, the whole dialog resizes and
-        // re-centers vertically, making the search field "jump down" on every
-        // keystroke. Setting the window layout AFTER show() is the only
-        // reliable fix — the container's own LayoutParams are overridden by
-        // the AlertDialog's internal layout structure during show().
-        //
-        // With a fixed window height, the search EditText stays anchored at
-        // the top (WRAP_CONTENT, no weight) and the ListView (weight=1,
-        // height=0) fills a constant area and scrolls internally.
         val dm = resources.displayMetrics
         dialog.window?.setLayout(
             (dm.widthPixels * 0.9).toInt(),
@@ -799,10 +791,15 @@ class MainActivity : AppCompatActivity() {
         destination.text = train.destination
         destination.setTextColor(themeColors.primary)
 
-        // Arrival time (HH:mm)
+        // Arrival time (HH:mm) — visibility controlled by settings
         val arrivalTime = rowLayout.findViewById<TextView>(R.id.arrivalTime)
         arrivalTime.text = train.arrivalTime
         arrivalTime.setTextColor(themeColors.dim)
+        arrivalTime.visibility = if (SettingsManager.showArrivalTime(this)) {
+            android.view.View.VISIBLE
+        } else {
+            android.view.View.GONE
+        }
 
         // Minutes remaining
         val minutes = rowLayout.findViewById<TextView>(R.id.minutes)
