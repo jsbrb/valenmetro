@@ -15,16 +15,18 @@ import kotlin.coroutines.resume
 /**
  * One-shot user location, framework-only (no play-services dependency).
  *
- * The app only needs station-level accuracy — the network of Metrovalencia
- * stations is densest at ~300 m spacing — so ACCESS_COARSE_LOCATION is
- * enough and the privacy footprint stays minimal.
+ * Permission model: the app requests ACCESS_FINE_LOCATION together with
+ * ACCESS_COARSE_LOCATION. FINE keeps the nearest-station ranking accurate
+ * (Android 12+ redacts coarse-only fixes to ~km scale — review finding
+ * R3-coarse-redaction); if the user chooses "approximate", COARSE alone
+ * still works with degraded ranking accuracy, and if both are denied the
+ * caller renders its no-permission state.
  *
  * Strategy:
  * - API 30+: [LocationManager.getCurrentLocation], NETWORK provider first
- *   (coarse fix, fast, works indoors — exactly this feature's accuracy
- *   class) with GPS as fallback. Each attempt gets its own half of the
- *   total budget, so a pending GPS-less attempt can never starve the
- *   network fallback (review finding R3-shared-timeout-starves-network).
+ *   (fast, works indoors) with GPS as fallback. Each attempt gets its own
+ *   half of the total budget, so a pending attempt can never starve the
+ *   fallback (review finding R3-shared-timeout-starves-network).
  * - API 26–29: best recent [LocationManager.getLastKnownLocation] across
  *   providers; if none, one [LocationManager.requestSingleUpdate] (deprecated
  *   but functional below API 30) bounded by the same half-budget rule.
@@ -36,11 +38,16 @@ object LocationProvider {
     /** Total budget to obtain any fix (split across provider attempts). */
     private const val DEFAULT_TIMEOUT_MS = 12_000L
 
+    /** True when either location permission is granted. */
     fun hasLocationPermission(context: Context): Boolean =
         ContextCompat.checkSelfPermission(
             context,
-            Manifest.permission.ACCESS_COARSE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
 
     /**
      * Returns the current location, or null if unavailable within

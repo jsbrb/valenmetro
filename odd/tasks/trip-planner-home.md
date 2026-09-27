@@ -79,7 +79,8 @@ Corregidos en su momento (fix(nearest)):
 
 Pendientes (no bloqueantes, decididos como trabajo posterior):
 - COARSE-only en Android 12+ se difumina a escala ~km (R3-coarse-redaction):
-  decisión de producto pendiente — aceptar fuzz o pedir ACCESS_FINE_LOCATION.
+  RESUELTO — el usuario decidió pedir FINE + COARSE (commit feat de permisos);
+  acepta también COARSE sola si el usuario elige "aproximada".
 - bestLastKnown sin cota de antigüedad (R3-stale-last-known).
 - Callbacks de ubicación no desregistrados en cancelación (R3-cancel-leaves-callbacks).
 - formatDistance usa Locale.getDefault() en vez del idioma de la app (R3-distance-locale-mismatch).

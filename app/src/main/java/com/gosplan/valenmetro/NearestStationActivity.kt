@@ -42,9 +42,11 @@ import kotlinx.coroutines.withContext
 class NearestStationActivity : AppCompatActivity() {
 
     private val permissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) locate() else renderDenied()
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        // FINE + COARSE are requested together; Android 12+ lets the user
+        // pick "approximate", so any granted permission is enough to try.
+        if (grants.values.any { it }) locate() else renderDenied()
     }
 
     // Views
@@ -91,7 +93,12 @@ class NearestStationActivity : AppCompatActivity() {
         if (LocationProvider.hasLocationPermission(this)) {
             locate()
         } else {
-            permissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+            permissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
         }
     }
 
