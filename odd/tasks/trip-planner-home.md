@@ -87,6 +87,17 @@ Pendientes (no bloqueantes, decididos como trabajo posterior):
 - formatDistance usa Locale.getDefault() en vez del idioma de la app (R3-distance-locale-mismatch).
 - Paths de degradación de NearestStationActivity sin tests Robolectric (R3-degradation-paths-untested).
 
+## Hallazgos de review R3 del motor de rutas (lineage review-a3b860184fa4b0aa, aprobada)
+Corregidos tras el burn:
+- Trips descartados silenciosamente en fromGtfs → droppedTripCount expuesto + aserción drop=0 con feed real.
+- primaryHeadsign sin regla de desempate → count primero, luego lexicográfico mayor (pineado en test).
+- KDoc de determinismo sobrevendido → redactado honesto (estable por runtime, no regla explícita).
+- Tests de datos reales con ids mágicos → resolución por nombre de estación.
+- Caché estática inerte en Robolectric → eliminada (build por test, coste documentado).
+
+Pendiente (aceptado): unicidad de short_name como identidad de línea documentada como supuesto
+(R3-linename-identity-merge); si el feed de FGV cambiara, droppedTripCount/tests lo delatarían.
+
 ## Registro de rutas por tarea
 | Tarea | Ruta | Evidencia del trigger |
 |-------|------|----------------------|

@@ -91,10 +91,10 @@ class RoutePlannerTest {
         )
         val leg = RoutePlanner(graph).plan(1, 3)!!.legs.single()
 
-        // Both headsigns serve the leg; the most frequent one is primary
-        // (tie → maxByOrNull keeps first max, deterministic by insertion).
+        // Both headsigns serve the leg; the explicit tie-break rule is
+        // count first, then lexicographically largest name → "Nord".
         assertThat(leg.headsignCounts.keys).containsExactly("Nord", "Harbour")
-        assertThat(leg.primaryHeadsign).isAnyOf("Nord", "Harbour")
+        assertThat(leg.primaryHeadsign).isEqualTo("Nord")
     }
 
     @Test

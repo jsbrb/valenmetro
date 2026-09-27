@@ -36,10 +36,23 @@ data class RideEdge(
  *
  * Build cost: one pass over all stop_times (~262K rows) grouping by trip —
  * the app already holds that index in memory after loading GTFS.
+ *
+ * Assumptions (review finding R3-linename-identity-merge, documented):
+ * - line identity is the route SHORT NAME. If two distinct route_ids ever
+ *   shared a short name they would merge into one line (no transfer
+ *   penalty between them, blended headsign counts). Metrovalencia's feed
+ *   has unique short names per route; [droppedTripCount] and tests surface
+ *   surprises if that changes.
+ * - trips whose trip_id or route is missing from the input maps are
+ *   dropped and counted in [droppedTripCount] instead of failing silently
+ *   (review finding R3-gtfs-silent-drop): an incomplete feed shows up as
+ *   unreachable stops PLUS a non-zero counter the caller can log.
  */
 class MetroGraph private constructor(
     /** Outgoing ride edges per stop. */
-    val adjacency: Map<Int, List<RideEdge>>
+    val adjacency: Map<Int, List<RideEdge>>,
+    /** Trips skipped at build time (no trip/route/short-name match). */
+    val droppedTripCount: Int
 ) {
 
     companion object {
@@ -60,14 +73,19 @@ class MetroGraph private constructor(
         ): MetroGraph {
             // (fromStop → (toStop,line) → builder)
             val adjacency = HashMap<Int, HashMap<Pair<Int, String>, EdgeBuilder>>()
+            var droppedTrips = 0
 
             val byTrip = stopTimesIndex.asSequence()
                 .flatMap { (stop, times) -> times.asSequence().map { it to stop } }
                 .groupBy({ it.first.tripId }, { it.first })
 
             for ((tripId, times) in byTrip) {
-                val trip = trips[tripId] ?: continue
-                val line = routes[trip.routeId]?.shortName ?: continue
+                val trip = trips[tripId]
+                val line = trip?.let { routes[it.routeId]?.shortName }
+                if (trip == null || line == null) {
+                    droppedTrips++
+                    continue
+                }
                 val ordered = times.sortedBy { it.stopSequence }
                 for (i in 0 until ordered.size - 1) {
                     val from = ordered[i]
@@ -90,7 +108,7 @@ class MetroGraph private constructor(
                     )
                 }.sortedWith(compareBy({ it.toStop }, { it.line }))
             }
-            return MetroGraph(result)
+            return MetroGraph(result, droppedTrips)
         }
     }
 

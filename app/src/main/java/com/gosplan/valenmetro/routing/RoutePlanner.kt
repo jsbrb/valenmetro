@@ -18,9 +18,18 @@ data class TripLeg(
     val headsignCounts: Map<String, Int>,
     val seconds: Int
 ) {
-    /** Most observed headsign — the human-facing "dirección X". */
+    /**
+     * Most observed headsign — the human-facing "dirección X".
+     *
+     * Explicit tie-break (review finding R3-headsign-tie-unspecified):
+     * highest count first, then lexicographically largest name. Without a
+     * rule, HashMap iteration order could flip the displayed direction
+     * between runs when two destinations serve a leg equally often.
+     */
     val primaryHeadsign: String?
-        get() = headsignCounts.maxByOrNull { it.value }?.key
+        get() = headsignCounts.entries.maxWithOrNull(
+            compareBy({ it.value }, { it.key })
+        )?.key
 
     /** Number of transfers AFTER this leg (informational for UI). */
     fun endsAt(stopId: Int): Boolean = toStopId == stopId
@@ -44,8 +53,12 @@ data class RouteResult(
  * states. Changing lines at a stop costs [transferPenaltySeconds]; riding
  * consecutive edges of the same line costs nothing extra.
  *
- * Pure Kotlin, deterministic (ties broken by state ordering), no Android
- * dependencies.
+ * Pure Kotlin, no Android dependencies. Stability: equal-cost route
+ * alternatives resolve through queue/iteration order, which is stable for
+ * identical inputs on one runtime but is not pinned by an explicit rule —
+ * totals are always minimal and equal, the choice among equal-cost
+ * alternatives may differ across runtimes (review finding
+ * R3-determinism-claim-unbacked).
  */
 class RoutePlanner(
     private val graph: MetroGraph,

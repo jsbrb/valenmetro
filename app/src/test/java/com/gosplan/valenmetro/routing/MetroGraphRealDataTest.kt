@@ -23,43 +23,47 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class MetroGraphRealDataTest {
 
-    companion object {
-        /**
-         * Built once and cached: the graph is pure data with no Android
-         * references, so it survives Robolectric's per-test environment
-         * resets. @BeforeClass cannot be used because Robolectric only
-         * provides the application context around each test method.
-         */
-        @Volatile
-        private var cachedPlanner: RoutePlanner? = null
-    }
-
     private lateinit var planner: RoutePlanner
+    private lateinit var graph: MetroGraph
+
+    /** Resolves a station's stop id by name (review finding R3-realdata-magic-stop-ids). */
+    private fun stopIdByName(name: String): Int =
+        GtfsParser.parseStops(ApplicationProvider.getApplicationContext<Context>())
+            .first { it.name == name }
+            .id
 
     @Before
     fun setUp() {
-        planner = cachedPlanner ?: RoutePlanner(
-            MetroGraph.fromGtfs(
-                GtfsParser.parseRoutes(context),
-                GtfsParser.parseTrips(context),
-                GtfsParser.parseStopTimesIndex(context)
-            )
-        ).also { cachedPlanner = it }
+        val context: Context = ApplicationProvider.getApplicationContext()
+        // Robolectric reloads test classes per test method, so a static
+        // cache would never hit — build per test instead (honest cost).
+        graph = MetroGraph.fromGtfs(
+            GtfsParser.parseRoutes(context),
+            GtfsParser.parseTrips(context),
+            GtfsParser.parseStopTimesIndex(context)
+        )
+        planner = RoutePlanner(graph)
     }
 
-    private val context: Context
-        get() = ApplicationProvider.getApplicationContext()
+    @Test
+    fun `real feed drops no trips at graph build`() {
+        // The bundled GTFS is referentially complete: every stop_times
+        // trip resolves to a trip with a routable line.
+        assertThat(graph.droppedTripCount).isEqualTo(0)
+    }
 
     @Test
     fun `Torrent to Aeroport yields a coherent journey`() {
-        val result = planner.plan(origin = 17, destination = 182)
+        val torrent = stopIdByName("Torrent")
+        val aeroport = stopIdByName("Aeroport")
+        val result = planner.plan(origin = torrent, destination = aeroport)
 
         assertThat(result).isNotNull()
         val journey = result!!
 
         // Endpoints.
-        assertThat(journey.legs.first().fromStopId).isEqualTo(17)
-        assertThat(journey.legs.last().toStopId).isEqualTo(182)
+        assertThat(journey.legs.first().fromStopId).isEqualTo(torrent)
+        assertThat(journey.legs.last().toStopId).isEqualTo(aeroport)
 
         // Legs are contiguous: each leg starts where the previous ended.
         for (i in 1 until journey.legs.size) {
@@ -84,8 +88,10 @@ class MetroGraphRealDataTest {
 
     @Test
     fun `same-corridor trip stays on one line`() {
-        // Torrent (17) and Patraix (22) both sit on the L1/L2 corridor.
-        val result = planner.plan(origin = 17, destination = 22)
+        // Torrent and Patraix both sit on the L1/L2 corridor.
+        val torrent = stopIdByName("Torrent")
+        val patraix = stopIdByName("Patraix")
+        val result = planner.plan(origin = torrent, destination = patraix)
 
         assertThat(result).isNotNull()
         assertThat(result!!.transfers).isEqualTo(0)
@@ -95,6 +101,6 @@ class MetroGraphRealDataTest {
 
     @Test
     fun `unreachable stop id returns null`() {
-        assertThat(planner.plan(origin = 17, destination = 99999)).isNull()
+        assertThat(planner.plan(origin = stopIdByName("Torrent"), destination = 99999)).isNull()
     }
 }
