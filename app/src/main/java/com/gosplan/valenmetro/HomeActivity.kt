@@ -54,10 +54,9 @@ class HomeActivity : AppCompatActivity() {
             startActivity(Intent(this, NearestStationActivity::class.java))
         }
 
-        // Option still in development: present but disabled.
-        findViewById<TextView>(R.id.optionPlanner).let { option ->
-            option.isEnabled = false
-            option.alpha = 0.45f
+        // Option: trip planner.
+        findViewById<TextView>(R.id.optionPlanner).setOnClickListener {
+            startActivity(Intent(this, TripPlannerActivity::class.java))
         }
 
         // Bottom row quick access.
@@ -94,9 +93,9 @@ class HomeActivity : AppCompatActivity() {
         }
 
         listOf(
-            R.id.optionNearestDesc, R.id.optionNearestSoon,
+            R.id.optionNearestDesc,
             R.id.optionBoardDesc,
-            R.id.optionPlannerDesc, R.id.optionPlannerSoon,
+            R.id.optionPlannerDesc,
             R.id.homeInfoButton, R.id.homeSettingsButton
         ).forEach { id ->
             findViewById<TextView>(id)?.setTextColor(colors.dim)

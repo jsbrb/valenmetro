@@ -73,6 +73,15 @@ class MainActivity : AppCompatActivity() {
 
         /** Collapsed line count for incidencia texts; tap expands to full text. */
         private const val INCIDENCIA_COLLAPSED_LINES = 5
+
+        /**
+         * Trip-filter extras contract (T5): the planner passes the boarding
+         * leg's line and the set of headsigns that serve it so the board can
+         * show only relevant trains. Constants live here because MainActivity
+         * is the consumer.
+         */
+        const val EXTRA_TRIP_FILTER_LINE = "extra_trip_filter_line"
+        const val EXTRA_TRIP_FILTER_HEADSIGNS = "extra_trip_filter_headsigns"
     }
 
     private val viewModel: MainViewModel by viewModels {

@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/background"
+    android:padding="16dp">
+
+    <!-- Title -->
+    <TextView
+        android:id="@+id/plannerTitle"
+        style="@style/LedText.Title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/planner_title"
+        android:textSize="26sp"
+        android:gravity="center"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="4dp" />
+
+    <!-- Decorative separator -->
+    <View
+        android:id="@+id/plannerSeparator"
+        android:layout_width="match_parent"
+        android:layout_height="2dp"
+        android:background="@color/amber"
+        android:alpha="0.6"
+        android:layout_marginBottom="8dp" />
+
+    <!-- Scrollable body -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- Origin row -->
+            <TextView
+                android:id="@+id/plannerOriginLabel"
+                style="@style/LedText.Header"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/planner_origin" />
+
+            <TextView
+                android:id="@+id/plannerOriginValue"
+                style="@style/LedText.SettingsOption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="14dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:layout_marginBottom="12dp" />
+
+            <!-- Destination row -->
+            <TextView
+                android:id="@+id/plannerDestinationLabel"
+                style="@style/LedText.Header"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/planner_destination" />
+
+            <TextView
+                android:id="@+id/plannerDestinationValue"
+                style="@style/LedText.SettingsOption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="14dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:layout_marginBottom="12dp" />
+
+            <!-- Address input (visible after choosing "Dirección") -->
+            <LinearLayout
+                android:id="@+id/plannerAddressRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:visibility="gone"
+                android:layout_marginBottom="12dp">
+
+                <EditText
+                    android:id="@+id/plannerAddressInput"
+                    style="@style/StationSearchEditText"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="@string/planner_address_hint"
+                    android:inputType="textPostalAddress"
+                    android:imeOptions="actionSearch" />
+
+                <TextView
+                    android:id="@+id/plannerAddressSearch"
+                    style="@style/LedText.Timestamp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/planner_address_search"
+                    android:textSize="14sp"
+                    android:padding="10dp"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+            </LinearLayout>
+
+            <!-- Plan button -->
+            <TextView
+                android:id="@+id/plannerPlanButton"
+                style="@style/LedText.HomeOption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/planner_plan"
+                android:layout_marginBottom="8dp" />
+
+            <!-- Status (planning / errors) -->
+            <TextView
+                android:id="@+id/plannerStatus"
+                style="@style/LedText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="14sp"
+                android:gravity="center"
+                android:visibility="gone"
+                android:layout_marginBottom="8dp" />
+
+            <!-- Journey legs (populated programmatically) -->
+            <LinearLayout
+                android:id="@+id/plannerResults"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- Back button — fixed at bottom -->
+    <TextView
+        android:id="@+id/plannerBackButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/info_back_button"
+        android:gravity="center"
+        android:minHeight="48dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="12dp"
+        android:textColor="@color/black"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:letterSpacing="0.15"
+        android:background="@color/amber"
+        android:clickable="true"
+        android:focusable="true"
+        android:layout_marginTop="8dp" />
+
+</LinearLayout>

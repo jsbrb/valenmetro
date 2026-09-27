@@ -77,6 +77,30 @@
     <string name="nearest_open_board">OBRIR TAULELL</string>
     <string name="nearest_footnote">Distàncies en línia recta</string>
 
+    <!-- Trip planner screen -->
+    <string name="planner_title">PLANIFICA EL TEU VIATGE</string>
+    <string name="planner_origin">ORIGEN</string>
+    <string name="planner_origin_none">Toca per triar estació</string>
+    <string name="planner_destination">DESTÍ</string>
+    <string name="planner_destination_none">Estació o adreça</string>
+    <string name="planner_mode_station">Triar estació</string>
+    <string name="planner_mode_address">Cercar per adreça</string>
+    <string name="planner_address_hint">Carrer, número, ciutat…</string>
+    <string name="planner_address_search">CERCAR</string>
+    <string name="planner_plan">CALCULAR RUTA</string>
+    <string name="planner_planning">Calculant ruta…</string>
+    <string name="planner_missing_selection">Tria origen i destí</string>
+    <string name="planner_same_station">L\'origen i el destí són la mateixa estació</string>
+    <string name="planner_no_route">No hi ha ruta disponible entre estes estacions</string>
+    <string name="planner_error">No s\'ha pogut calcular la ruta</string>
+    <string name="planner_address_none">No s\'ha trobat l\'adreça</string>
+    <string name="planner_leg_direction">→ direcció %1$s</string>
+    <string name="planner_minutes">~%1$d min</string>
+    <string name="planner_transfer">⇄ Transbordament a %1$s</string>
+    <string name="planner_total">~%1$d min · %2$d transbordaments</string>
+    <string name="planner_total_no_transfers">~%1$d min · directe</string>
+    <string name="planner_view_trains">VEURE\nTRENS</string>
+
     <!-- Incidencias (service disruptions) -->
     <string name="incidencias_global_prefix">⚠ AVÍS</string>
     <string name="incidencias_stop_prefix">⚠</string>

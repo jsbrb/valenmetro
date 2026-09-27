@@ -1,0 +1,485 @@
+package com.gosplan.valenmetro
+
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.location.Geocoder
+import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.BaseAdapter
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ListView
+import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.lifecycleScope
+import com.gosplan.valenmetro.location.LocationProvider
+import com.gosplan.valenmetro.location.NearestStationFinder
+import com.gosplan.valenmetro.model.Stop
+import com.gosplan.valenmetro.parser.GtfsParser
+import com.gosplan.valenmetro.routing.MetroGraph
+import com.gosplan.valenmetro.routing.RoutePlanner
+import com.gosplan.valenmetro.routing.RouteResult
+import com.gosplan.valenmetro.routing.TripLeg
+import com.gosplan.valenmetro.ui.LINE_COLORS
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.Normalizer
+
+/**
+ * "Plan your trip" screen: picks an origin (geolocated nearest station by
+ * default, manually overridable) and a destination (a station, or an
+ * address resolved via Geocoder to its nearest stations), computes the
+ * fastest journey with [RoutePlanner], and renders one visual block per
+ * leg — line badge in the official line color, direction, stops and
+ * minutes — plus a per-leg shortcut to the departure board.
+ *
+ * The board shortcut passes the future filtering contract (line +
+ * headsigns + boarding stop) as intent extras; MainActivity consumes them
+ * in T5. Until then it opens the board unfiltered.
+ */
+class TripPlannerActivity : AppCompatActivity() {
+
+    // Views
+    private lateinit var originValue: TextView
+    private lateinit var destinationValue: TextView
+    private lateinit var addressRow: View
+    private lateinit var addressInput: EditText
+    private lateinit var addressSearch: TextView
+    private lateinit var planButton: TextView
+    private lateinit var statusText: TextView
+    private lateinit var results: LinearLayout
+
+    // State
+    private var stops: List<Stop> = emptyList()
+    private var stopById: Map<Int, Stop> = emptyMap()
+    private var originStop: Stop? = null
+    private var destinationStop: Stop? = null
+    private var planner: RoutePlanner? = null
+
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase))
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_trip_planner)
+
+        ViewCompat.setOnApplyWindowInsetsListener(
+            window.decorView.findViewById(android.R.id.content)
+        ) { view, windowInsets ->
+            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(insets.left, insets.top, insets.right, insets.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+
+        applyTheme()
+
+        originValue = findViewById(R.id.plannerOriginValue)
+        destinationValue = findViewById(R.id.plannerDestinationValue)
+        addressRow = findViewById(R.id.plannerAddressRow)
+        addressInput = findViewById(R.id.plannerAddressInput)
+        addressSearch = findViewById(R.id.plannerAddressSearch)
+        planButton = findViewById(R.id.plannerPlanButton)
+        statusText = findViewById(R.id.plannerStatus)
+        results = findViewById(R.id.plannerResults)
+
+        findViewById<TextView>(R.id.plannerBackButton).setOnClickListener { finish() }
+
+        originValue.setOnClickListener { pickStation(isOrigin = true) }
+        destinationValue.setOnClickListener { pickDestinationMode() }
+        addressSearch.setOnClickListener { searchAddress() }
+        planButton.setOnClickListener { planJourney() }
+
+        renderSelections()
+        loadStopsAndAutoOrigin()
+    }
+
+    // ── Data loading ────────────────────────────────────────────────────
+
+    /** Loads the stop list (cheap: 144 rows) and auto-selects the nearest station. */
+    private fun loadStopsAndAutoOrigin() {
+        lifecycleScope.launch {
+            try {
+                stops = withContext(Dispatchers.IO) {
+                    GtfsParser.parseStops(this@TripPlannerActivity)
+                }
+                stopById = stops.associateBy { it.id }
+                if (originStop == null && LocationProvider.hasLocationPermission(this@TripPlannerActivity)) {
+                    val location = LocationProvider.currentLocation(this@TripPlannerActivity)
+                    if (location != null) {
+                        originStop = NearestStationFinder.nearestStops(
+                            stops, location.latitude, location.longitude, limit = 1
+                        ).firstOrNull()?.stop
+                    }
+                }
+                renderSelections()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                showStatus(getString(R.string.planner_error))
+            }
+        }
+    }
+
+    // ── Selection flows ─────────────────────────────────────────────────
+
+    /** Destination entry: choose between direct station and address search. */
+    private fun pickDestinationMode() {
+        val options = arrayOf(
+            getString(R.string.planner_mode_station),
+            getString(R.string.planner_mode_address)
+        )
+        AlertDialog.Builder(this, R.style.StationSelectorDialog)
+            .setTitle(R.string.planner_destination)
+            .setItems(options) { _, which ->
+                if (which == 0) {
+                    addressRow.visibility = View.GONE
+                    pickStation(isOrigin = false)
+                } else {
+                    addressRow.visibility = View.VISIBLE
+                }
+            }
+            .setNegativeButton(R.string.station_selector_cancel, null)
+            .show()
+    }
+
+    /** Station picker dialog with search (simplified version of the board's). */
+    private fun pickStation(isOrigin: Boolean, candidates: List<Stop> = stops) {
+        if (candidates.isEmpty()) return
+        val colors = ThemeManager.getColors(this)
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 16, 0, 0)
+        }
+        val searchField = EditText(this, null, 0, R.style.StationSearchEditText).apply {
+            hint = getString(R.string.search_station_hint)
+            setTextColor(Color.BLACK)
+            setHintTextColor(colors.dim)
+        }
+        container.addView(searchField)
+
+        var visible = candidates
+        val listView = ListView(this).apply { divider = null }
+        val adapter = object : BaseAdapter() {
+            override fun getCount() = visible.size
+            override fun getItem(position: Int) = visible[position]
+            override fun getItemId(position: Int) = visible[position].id.toLong()
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val view = convertView
+                    ?: layoutInflater.inflate(R.layout.item_nearest_station, parent, false)
+                val stop = visible[position]
+                view.findViewById<TextView>(R.id.nearestStationName).apply {
+                    text = stop.name.uppercase()
+                    setTextColor(colors.primary)
+                }
+                view.findViewById<TextView>(R.id.nearestStationDistance).text = ""
+                return view
+            }
+        }
+        listView.adapter = adapter
+
+        searchField.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                val query = normalizeAccents(s?.toString().orEmpty())
+                visible = candidates.filter {
+                    normalizeAccents(it.name).contains(query, ignoreCase = true)
+                }
+                adapter.notifyDataSetChanged()
+            }
+        })
+
+        container.addView(listView)
+
+        val dialog = AlertDialog.Builder(this, R.style.StationSelectorDialog)
+            .setTitle(
+                if (isOrigin) R.string.planner_origin else R.string.planner_destination
+            )
+            .setView(container)
+            .setNegativeButton(R.string.station_selector_cancel, null)
+            .show()
+
+        listView.setOnItemClickListener { _, _, position, _ ->
+            val stop = visible[position]
+            if (isOrigin) originStop = stop else destinationStop = stop
+            renderSelections()
+            dialog.dismiss()
+        }
+    }
+
+    /** Address search: Geocoder → nearest stations → pick one as destination. */
+    private fun searchAddress() {
+        val address = addressInput.text.toString().trim()
+        if (address.isEmpty()) return
+
+        showStatus(getString(R.string.planner_planning))
+        lifecycleScope.launch {
+            val candidates = withContext(Dispatchers.IO) {
+                if (!Geocoder.isPresent()) return@withContext emptyList()
+                runCatching {
+                    @Suppress("DEPRECATION")
+                    Geocoder(this@TripPlannerActivity).getFromLocationName(address, 1)
+                }.getOrNull().orEmpty()
+            }
+
+            if (candidates.isEmpty() || stops.isEmpty()) {
+                showStatus(getString(R.string.planner_address_none))
+                return@launch
+            }
+            val first = candidates.firstOrNull { it.hasLatitude() && it.hasLongitude() }
+            if (first == null) {
+                showStatus(getString(R.string.planner_address_none))
+                return@launch
+            }
+            hideStatus()
+            pickStation(
+                isOrigin = false,
+                candidates = NearestStationFinder.nearestStops(
+                    stops, first.latitude, first.longitude, limit = 5
+                ).map { it.stop }
+            )
+        }
+    }
+
+    // ── Planning ────────────────────────────────────────────────────────
+
+    private fun planJourney() {
+        val origin = originStop
+        val destination = destinationStop
+        if (origin == null || destination == null || stops.isEmpty()) {
+            showStatus(getString(R.string.planner_missing_selection))
+            return
+        }
+        if (origin.id == destination.id) {
+            showStatus(getString(R.string.planner_same_station))
+            return
+        }
+
+        showStatus(getString(R.string.planner_planning))
+        results.removeAllViews()
+        lifecycleScope.launch {
+            try {
+                val current = planner ?: withContext(Dispatchers.IO) {
+                    RoutePlanner(
+                        MetroGraph.fromGtfs(
+                            GtfsParser.parseRoutes(this@TripPlannerActivity),
+                            GtfsParser.parseTrips(this@TripPlannerActivity),
+                            GtfsParser.parseStopTimesIndex(this@TripPlannerActivity)
+                        )
+                    )
+                }.also { planner = it }
+
+                val route = withContext(Dispatchers.Default) {
+                    current.plan(origin.id, destination.id)
+                }
+                hideStatus()
+                if (route == null) {
+                    showStatus(getString(R.string.planner_no_route))
+                } else {
+                    renderRoute(route)
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                showStatus(getString(R.string.planner_error))
+            }
+        }
+    }
+
+    // ── Rendering ───────────────────────────────────────────────────────
+
+    private fun renderSelections() {
+        val noneOrigin = getString(R.string.planner_origin_none)
+        val noneDestination = getString(R.string.planner_destination_none)
+        originValue.text = originStop?.name?.uppercase() ?: noneOrigin
+        destinationValue.text = destinationStop?.name?.uppercase() ?: noneDestination
+    }
+
+    /** Builds the visual journey: one block per leg with a colored line badge. */
+    private fun renderRoute(route: RouteResult) {
+        val colors = ThemeManager.getColors(this)
+        val density = resources.displayMetrics.density
+        fun dp(v: Int) = (v * density).toInt()
+
+        val summary = TextView(this).apply {
+            val minutes = (route.totalSeconds / 60).coerceAtLeast(1)
+            text = if (route.transfers == 0) {
+                getString(R.string.planner_total_no_transfers, minutes)
+            } else {
+                getString(R.string.planner_total, minutes, route.transfers)
+            }
+            setTextColor(colors.primary)
+            textSize = 14f
+            typeface = android.graphics.Typeface.MONOSPACE
+            gravity = Gravity.CENTER
+            setPadding(0, dp(8), 0, dp(12))
+        }
+        results.addView(summary)
+
+        route.legs.forEachIndexed { index, leg ->
+            if (index > 0) {
+                val transferAt = stopById[route.legs[index - 1].toStopId]
+                val transfer = TextView(this).apply {
+                    text = getString(
+                        R.string.planner_transfer,
+                        transferAt?.name?.uppercase() ?: "?"
+                    )
+                    setTextColor(colors.dim)
+                    textSize = 13f
+                    typeface = android.graphics.Typeface.MONOSPACE
+                    gravity = Gravity.CENTER
+                    setPadding(0, dp(6), 0, dp(6))
+                }
+                results.addView(transfer)
+            }
+            results.addView(buildLegView(leg, colors.primary, colors.dim))
+        }
+    }
+
+    /** One leg block: colored line badge + direction + stops + minutes + board CTA. */
+    private fun buildLegView(leg: TripLeg, primaryColor: Int, dimColor: Int): View {
+        val density = resources.displayMetrics.density
+        fun dp(v: Int) = (v * density).toInt()
+
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4), dp(8), dp(4), dp(8))
+        }
+
+        // Line badge in the official line color (falls back to amber).
+        val hex = LINE_COLORS[leg.line]
+        val badgeColor = if (hex != null) {
+            runCatching { Color.parseColor("#$hex") }.getOrDefault(primaryColor)
+        } else primaryColor
+
+        val badge = TextView(this).apply {
+            text = leg.line
+            setTextColor(Color.WHITE)
+            textSize = 18f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply { setColor(badgeColor) }
+        }
+        val badgeParams = LinearLayout.LayoutParams(dp(44), dp(44))
+        badgeParams.marginEnd = dp(12)
+        row.addView(badge, badgeParams)
+
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        val direction = TextView(this).apply {
+            text = getString(R.string.planner_leg_direction, leg.primaryHeadsign ?: "?")
+            setTextColor(primaryColor)
+            textSize = 15f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+        }
+        val stations = TextView(this).apply {
+            text = "${stopName(leg.fromStopId)} → ${stopName(leg.toStopId)}"
+            setTextColor(dimColor)
+            textSize = 13f
+            typeface = android.graphics.Typeface.MONOSPACE
+        }
+        val minutes = TextView(this).apply {
+            text = getString(R.string.planner_minutes, (leg.seconds / 60).coerceAtLeast(1))
+            setTextColor(dimColor)
+            textSize = 13f
+            typeface = android.graphics.Typeface.MONOSPACE
+        }
+        column.addView(direction)
+        column.addView(stations)
+        column.addView(minutes)
+        row.addView(
+            column,
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        )
+
+        // Board shortcut carrying the future filtering contract (consumed in T5).
+        val cta = TextView(this).apply {
+            text = getString(R.string.planner_view_trains)
+            setTextColor(Color.BLACK)
+            textSize = 12f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            background = GradientDrawable().apply { setColor(primaryColor) }
+            setPadding(dp(10), dp(8), dp(10), dp(8))
+            setOnClickListener { openBoardForLeg(leg) }
+        }
+        row.addView(cta)
+        return row
+    }
+
+    private fun stopName(stopId: Int): String =
+        stopById[stopId]?.name?.uppercase() ?: "?"
+
+    /** Opens the departure board on the leg's boarding station with filter extras. */
+    private fun openBoardForLeg(leg: TripLeg) {
+        // Persist the boarding station so the board shows it (MainActivity
+        // reads metro_torrent_prefs / selected_stop_id + selected_stop_name —
+        // same keys MainActivity itself uses; T5 formalizes via extras).
+        getSharedPreferences("metro_torrent_prefs", MODE_PRIVATE)
+            .edit()
+            .putInt("selected_stop_id", leg.fromStopId)
+            .putString("selected_stop_name", stopName(leg.fromStopId))
+            .apply()
+
+        val intent = Intent(this, MainActivity::class.java).apply {
+            putExtra(MainActivity.EXTRA_TRIP_FILTER_LINE, leg.line)
+            putStringArrayListExtra(
+                MainActivity.EXTRA_TRIP_FILTER_HEADSIGNS,
+                ArrayList(leg.headsignCounts.keys)
+            )
+        }
+        startActivity(intent)
+    }
+
+    private fun showStatus(message: String) {
+        statusText.visibility = View.VISIBLE
+        statusText.text = message
+    }
+
+    private fun hideStatus() {
+        statusText.visibility = View.GONE
+    }
+
+    private fun applyTheme() {
+        val colors = ThemeManager.getColors(this)
+        findViewById<TextView>(R.id.plannerTitle)?.setTextColor(colors.primary)
+        findViewById<View>(R.id.plannerSeparator)?.let {
+            it.setBackgroundColor(colors.primary)
+            it.alpha = 0.6f
+        }
+        findViewById<TextView>(R.id.plannerOriginLabel)?.setTextColor(colors.dim)
+        findViewById<TextView>(R.id.plannerDestinationLabel)?.setTextColor(colors.dim)
+        findViewById<TextView>(R.id.plannerStatus)?.setTextColor(colors.primary)
+        findViewById<TextView>(R.id.plannerPlanButton)?.let {
+            it.setTextColor(Color.BLACK)
+            it.setBackgroundColor(colors.buttonBg)
+        }
+        findViewById<TextView>(R.id.plannerBackButton)?.let {
+            it.setTextColor(Color.BLACK)
+            it.setBackgroundColor(colors.buttonBg)
+        }
+    }
+
+    private fun normalizeAccents(input: String): String =
+        Normalizer.normalize(input, Normalizer.Form.NFD)
+            .replace(Regex("\\p{Mn}+"), "")
+            .lowercase()
+
+    companion object {
+        /** Extras contract for the filtered board (consumed by MainActivity in T5). */
+        const val EXTRA_TRIP_FILTER_LINE = "extra_trip_filter_line"
+        const val EXTRA_TRIP_FILTER_HEADSIGNS = "extra_trip_filter_headsigns"
+    }
+}

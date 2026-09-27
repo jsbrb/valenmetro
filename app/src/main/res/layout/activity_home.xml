@@ -39,7 +39,7 @@
             android:layout_gravity="center"
             android:orientation="vertical">
 
-            <!-- Option: nearest station (enabled in the location phase) -->
+            <!-- Option: nearest station -->
             <TextView
                 android:id="@+id/optionNearest"
                 style="@style/LedText.HomeOption"
@@ -52,15 +52,7 @@
                 style="@style/LedText.HomeOptionDesc"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/home_option_nearest_desc" />
-
-            <TextView
-                android:id="@+id/optionNearestSoon"
-                style="@style/LedText.HomeOptionDesc"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/home_coming_soon"
-                android:textSize="11sp"
+                android:text="@string/home_option_nearest_desc"
                 android:layout_marginBottom="20dp" />
 
             <!-- Option: departure board (current app) -->
@@ -79,7 +71,7 @@
                 android:text="@string/home_option_board_desc"
                 android:layout_marginBottom="20dp" />
 
-            <!-- Option: trip planner (enabled in the planner phase) -->
+            <!-- Option: trip planner -->
             <TextView
                 android:id="@+id/optionPlanner"
                 style="@style/LedText.HomeOption"
@@ -93,14 +85,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/home_option_planner_desc" />
-
-            <TextView
-                android:id="@+id/optionPlannerSoon"
-                style="@style/LedText.HomeOptionDesc"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/home_coming_soon"
-                android:textSize="11sp" />
 
         </LinearLayout>
     </FrameLayout>

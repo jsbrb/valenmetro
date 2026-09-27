@@ -67,17 +67,25 @@ class HomeActivityTest {
     }
 
     @Test
-    fun `unreleased planner option is rendered disabled`() {
+    fun `planner option launches TripPlannerActivity`() {
         ActivityScenario.launch(HomeActivity::class.java).use { scenario ->
             scenario.onActivity { home ->
-                val planner =
-                    home.findViewById<android.widget.TextView>(R.id.optionPlanner)
+                home.findViewById<android.widget.TextView>(R.id.optionPlanner).performClick()
 
-                assertThat(planner.isEnabled).isFalse()
+                val started = shadowOf(application).nextStartedActivity
+                assertThat(started.component?.className)
+                    .isEqualTo(TripPlannerActivity::class.java.name)
+            }
+        }
+    }
 
-                // Clicking a disabled control must not start anything.
-                planner.performClick()
-                assertThat(shadowOf(application).nextStartedActivity).isNull()
+    @Test
+    fun `every home option is enabled`() {
+        ActivityScenario.launch(HomeActivity::class.java).use { scenario ->
+            scenario.onActivity { home ->
+                for (id in listOf(R.id.optionNearest, R.id.optionBoard, R.id.optionPlanner)) {
+                    assertThat(home.findViewById<android.widget.TextView>(id).isEnabled).isTrue()
+                }
             }
         }
     }
