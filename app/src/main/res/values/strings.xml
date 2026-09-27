@@ -48,6 +48,10 @@
     <string name="settings_title">AJUSTES</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_show_arrival_time">Mostrar hora de llegada</string>
+    <string name="settings_back_button">VOLVER</string>
+    <string name="settings_language">Idioma</string>
+    <string name="language_spanish">Español</string>
+    <string name="language_valencian">Valencià</string>
     <string name="star_toggle_favorite">Marcar como favorita</string>
 
     <!-- Provenance indicator (data source badge) -->

@@ -135,6 +135,9 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Apply saved locale
+        applyLocale(SettingsManager.getLanguage(this))
+
         // Keep screen on — this is a station display
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
@@ -1036,5 +1039,13 @@ class MainActivity : AppCompatActivity() {
             .edit()
             .putString("favorite_stops", jsonArray.toString())
             .apply()
+    }
+
+    private fun applyLocale(languageCode: String) {
+        val locale = java.util.Locale(languageCode)
+        java.util.Locale.setDefault(locale)
+        val config = android.content.res.Configuration(resources.configuration)
+        config.setLocale(locale)
+        resources.updateConfiguration(config, resources.displayMetrics)
     }
 }
