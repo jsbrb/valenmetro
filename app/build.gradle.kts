@@ -38,8 +38,8 @@ android {
         applicationId = "com.gosplan.valenmetro"
         minSdk = 26
         targetSdk = 36
-        versionCode = 15
-        versionName = "2.5.0"
+        versionCode = 16
+        versionName = "2.5.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -67,6 +67,17 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+        }
+    }
+
+    bundle {
+        language {
+            // In-app language switching (Spanish/Valencian) requires ALL
+            // languages in the base module. With AAB language splits enabled
+            // (the default), Play only delivers the languages matching the
+            // device's system language — so switching to Valencian in-app on
+            // a Spanish device falls back to default resources (Spanish).
+            enableSplit = false
         }
     }
 
