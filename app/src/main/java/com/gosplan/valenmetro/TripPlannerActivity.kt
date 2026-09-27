@@ -65,8 +65,23 @@ class TripPlannerActivity : AppCompatActivity() {
     private var destinationStop: Stop? = null
     private var planner: RoutePlanner? = null
 
+    /** In-flight plan job — guards against double-tap re-entrancy. */
+    private var planJob: kotlinx.coroutines.Job? = null
+
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(LocaleHelper.wrap(newBase))
+    }
+
+    override fun onSaveInstanceState(outState: android.os.Bundle) {
+        super.onSaveInstanceState(outState)
+        // Survive rotation/process recreation (review finding
+        // R3-selection-state-lost-on-recreate): the picks are plain
+        // id+name pairs; stopById resolution happens after reload anyway.
+        originStop?.let { outState.putInt(KEY_ORIGIN_ID, it.id); outState.putString(KEY_ORIGIN_NAME, it.name) }
+        destinationStop?.let {
+            outState.putInt(KEY_DESTINATION_ID, it.id)
+            outState.putString(KEY_DESTINATION_NAME, it.name)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -98,6 +113,18 @@ class TripPlannerActivity : AppCompatActivity() {
         destinationValue.setOnClickListener { pickDestinationMode() }
         addressSearch.setOnClickListener { searchAddress() }
         planButton.setOnClickListener { planJourney() }
+
+        // Restore picks after recreation before any rendering.
+        savedInstanceState?.let { state ->
+            val originId = state.getInt(KEY_ORIGIN_ID, NO_STOP)
+            if (originId != NO_STOP) {
+                originStop = Stop(originId, state.getString(KEY_ORIGIN_NAME).orEmpty())
+            }
+            val destinationId = state.getInt(KEY_DESTINATION_ID, NO_STOP)
+            if (destinationId != NO_STOP) {
+                destinationStop = Stop(destinationId, state.getString(KEY_DESTINATION_NAME).orEmpty())
+            }
+        }
 
         renderSelections()
         loadStopsAndAutoOrigin()
@@ -265,10 +292,15 @@ class TripPlannerActivity : AppCompatActivity() {
             showStatus(getString(R.string.planner_same_station))
             return
         }
+        // Re-entrancy guard (review finding R3-plan-reentrancy): a second
+        // tap while a plan is in flight must not stack journeys or build
+        // the planner twice.
+        if (planJob?.isActive == true) return
 
         showStatus(getString(R.string.planner_planning))
         results.removeAllViews()
-        lifecycleScope.launch {
+        planButton.isEnabled = false
+        planJob = lifecycleScope.launch {
             try {
                 val current = planner ?: withContext(Dispatchers.IO) {
                     RoutePlanner(
@@ -293,6 +325,8 @@ class TripPlannerActivity : AppCompatActivity() {
                 throw e
             } catch (e: Exception) {
                 showStatus(getString(R.string.planner_error))
+            } finally {
+                planButton.isEnabled = true
             }
         }
     }
@@ -478,8 +512,10 @@ class TripPlannerActivity : AppCompatActivity() {
             .lowercase()
 
     companion object {
-        /** Extras contract for the filtered board (consumed by MainActivity in T5). */
-        const val EXTRA_TRIP_FILTER_LINE = "extra_trip_filter_line"
-        const val EXTRA_TRIP_FILTER_HEADSIGNS = "extra_trip_filter_headsigns"
+        private const val NO_STOP = -1
+        private const val KEY_ORIGIN_ID = "planner_origin_id"
+        private const val KEY_ORIGIN_NAME = "planner_origin_name"
+        private const val KEY_DESTINATION_ID = "planner_destination_id"
+        private const val KEY_DESTINATION_NAME = "planner_destination_name"
     }
 }

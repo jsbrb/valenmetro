@@ -49,7 +49,7 @@ line + destino por tren) para mostrar solo los trenes que sirven al viaje del us
 - [x] T3: routing/MetroGraph + routing/RoutePlanner (Dijkstra → TripLegs) + tests
       (fixtures sintéticos + validación Torrent→Aeroport con GTFS real: contiguidad,
       ≤2 trasbordos, tiempo plausible; Patraix sin trasbordo)
-- [ ] T4: TripPlannerActivity (origen auto/manual, destino estación/dirección,
+- [x] T4: TripPlannerActivity (origen auto/manual, destino estación/dirección,
       tramos visuales con colores de línea, CTA a tablón filtrado)
 - [ ] T5: TripFilter en MainViewModel (RealTime + Scheduled) + banner "Viaje a X"
       + normalización de acentos + tests
