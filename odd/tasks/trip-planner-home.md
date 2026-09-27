@@ -46,8 +46,9 @@ line + destino por tren) para mostrar solo los trenes que sirven al viaje del us
 - [x] T1: HomeActivity (launcher, 3 cards) + manifest + strings es/ca
 - [x] T2: location/LocationProvider (permiso COARSE + one-shot) + NearestStationActivity
       (lista ordenada por distancia + deep link Maps) + fallback manual + tests de lógica pura
-- [ ] T3: routing/MetroGraph + routing/RoutePlanner (Dijkstra → TripLegs) + tests
-      (fixtures sintéticos + validación Torrent→Aeroport 1 trasbordo)
+- [x] T3: routing/MetroGraph + routing/RoutePlanner (Dijkstra → TripLegs) + tests
+      (fixtures sintéticos + validación Torrent→Aeroport con GTFS real: contiguidad,
+      ≤2 trasbordos, tiempo plausible; Patraix sin trasbordo)
 - [ ] T4: TripPlannerActivity (origen auto/manual, destino estación/dirección,
       tramos visuales con colores de línea, CTA a tablón filtrado)
 - [ ] T5: TripFilter en MainViewModel (RealTime + Scheduled) + banner "Viaje a X"
