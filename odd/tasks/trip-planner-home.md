@@ -42,7 +42,7 @@ line + destino por tren) para mostrar solo los trenes que sirven al viaje del us
 
 ## Checklist
 - [x] T0-step0: sincronizar develop con main (ff 81ccdc1→fdd1b91) + push + crear rama
-- [ ] T0: Stop con lat/lon + GtfsParser.parseStops + data/GeoUtils (haversine) + tests
+- [x] T0: Stop con lat/lon + GtfsParser.parseStops + data/GeoUtils (haversine) + tests
 - [ ] T1: HomeActivity (launcher, 3 cards) + manifest + strings es/ca
 - [ ] T2: location/LocationProvider (permiso COARSE + one-shot) + NearestStationActivity
       (lista ordenada por distancia + deep link Maps) + fallback manual + tests de lógica pura
@@ -74,8 +74,8 @@ line + destino por tren) para mostrar solo los trenes que sirven al viaje del us
 | Tarea | Ruta | Evidencia del trigger |
 |-------|------|----------------------|
 | T0-step0 | inline | git state: bash directo |
-| T0 | delegada (writer general) | 2+ archivos no triviales (Stop, GtfsParser, GeoUtils, tests) |
-| T1..T6 | delegada (writer general) | writer trigger (2+ archivos, UI+strings+manifest) |
+| T0 | inline (override) | writer delegado cancelado por transporte 2x; trabajo ya aplicado, verificado y commiteado inline |
+| T1..T6 | inline (override) | transporte de sub-agentes inestable en esta sesión; lectura acotada + verificación completa inline |
 
 ## Próximo paso
 T0 — fundación GTFS (writer delegado).

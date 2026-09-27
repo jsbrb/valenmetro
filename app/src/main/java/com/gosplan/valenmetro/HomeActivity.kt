@@ -1,0 +1,102 @@
+package com.gosplan.valenmetro
+
+import android.content.Intent
+import android.graphics.Color
+import android.os.Bundle
+import android.view.View
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+
+/**
+ * Home screen (launcher). Entry point presenting the app's three functions:
+ * nearest station, departure board, and trip planner.
+ *
+ * The two new features (nearest station, trip planner) are delivered in later
+ * phases; until then their buttons render disabled with a "coming soon" label
+ * so every intermediate release ships a coherent menu.
+ *
+ * Follows the same conventions as [InfoActivity]: retro LED styling, colors
+ * applied programmatically via [ThemeManager], and locale applied before any
+ * resource is read. Unlike the station display screens, it does NOT keep the
+ * screen on — a menu does not need it.
+ */
+class HomeActivity : AppCompatActivity() {
+
+    override fun attachBaseContext(newBase: android.content.Context) {
+        // Apply the user-selected app language before any resource is read.
+        super.attachBaseContext(LocaleHelper.wrap(newBase))
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_home)
+
+        // Handle system bar insets for SDK 35 edge-to-edge enforcement
+        ViewCompat.setOnApplyWindowInsetsListener(
+            window.decorView.findViewById(android.R.id.content)
+        ) { view, windowInsets ->
+            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(insets.left, insets.top, insets.right, insets.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+
+        applyTheme()
+
+        // Option: departure board — the current app.
+        findViewById<TextView>(R.id.optionBoard).setOnClickListener {
+            startActivity(Intent(this, MainActivity::class.java))
+        }
+
+        // Options still in development: present but disabled.
+        listOf(R.id.optionNearest, R.id.optionPlanner).forEach { id ->
+            findViewById<TextView>(id).let { option ->
+                option.isEnabled = false
+                option.alpha = 0.45f
+            }
+        }
+
+        // Bottom row quick access.
+        findViewById<TextView>(R.id.homeInfoButton).setOnClickListener {
+            startActivity(Intent(this, InfoActivity::class.java))
+        }
+        findViewById<TextView>(R.id.homeSettingsButton).setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
+    }
+
+    /**
+     * Applies the current theme colors. Enabled option buttons use the theme
+     * button background (black text, like every button in the app); disabled
+     * ones keep the background but the alpha set in [onCreate] tones them down.
+     */
+    private fun applyTheme() {
+        val colors = ThemeManager.getColors(this)
+
+        findViewById<TextView>(R.id.homeTitle)?.setTextColor(colors.primary)
+
+        findViewById<View>(R.id.homeSeparator)?.let {
+            it.setBackgroundColor(colors.primary)
+            it.alpha = 0.6f
+        }
+
+        listOf(
+            R.id.optionNearest, R.id.optionBoard, R.id.optionPlanner
+        ).forEach { id ->
+            findViewById<TextView>(id)?.let { option ->
+                option.setTextColor(Color.BLACK)
+                option.setBackgroundColor(colors.buttonBg)
+            }
+        }
+
+        listOf(
+            R.id.optionNearestDesc, R.id.optionNearestSoon,
+            R.id.optionBoardDesc,
+            R.id.optionPlannerDesc, R.id.optionPlannerSoon,
+            R.id.homeInfoButton, R.id.homeSettingsButton
+        ).forEach { id ->
+            findViewById<TextView>(id)?.setTextColor(colors.dim)
+        }
+    }
+}

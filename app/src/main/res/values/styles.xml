@@ -146,6 +146,30 @@
         <item name="android:textColor">@color/amber_dim</item>
     </style>
 
+    <!-- Home screen: big LED option buttons with a dim description below -->
+    <style name="LedText.HomeOption" parent="LedText">
+        <item name="android:textSize">20sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/black</item>
+        <item name="android:letterSpacing">0.1</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">60dp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">12dp</item>
+        <item name="android:background">@color/amber</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <style name="LedText.HomeOptionDesc" parent="LedText">
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/amber_dim</item>
+        <item name="android:gravity">center</item>
+        <item name="android:layout_marginTop">4dp</item>
+    </style>
+
     <style name="LedText.Incidencia">
         <item name="android:fontFamily">monospace</item>
         <item name="android:textColor">@color/led_red</item>

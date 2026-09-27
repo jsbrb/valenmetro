@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/background"
+    android:padding="24dp">
+
+    <!-- Title -->
+    <TextView
+        android:id="@+id/homeTitle"
+        style="@style/LedText.Title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/home_title"
+        android:textSize="36sp"
+        android:gravity="center"
+        android:layout_marginTop="16dp"
+        android:layout_marginBottom="4dp" />
+
+    <!-- Decorative separator -->
+    <View
+        android:id="@+id/homeSeparator"
+        android:layout_width="match_parent"
+        android:layout_height="2dp"
+        android:background="@color/amber"
+        android:alpha="0.6"
+        android:layout_marginBottom="8dp" />
+
+    <!-- Options area: centered vertically in the remaining space -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:orientation="vertical">
+
+            <!-- Option: nearest station (enabled in the location phase) -->
+            <TextView
+                android:id="@+id/optionNearest"
+                style="@style/LedText.HomeOption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/home_option_nearest" />
+
+            <TextView
+                android:id="@+id/optionNearestDesc"
+                style="@style/LedText.HomeOptionDesc"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/home_option_nearest_desc" />
+
+            <TextView
+                android:id="@+id/optionNearestSoon"
+                style="@style/LedText.HomeOptionDesc"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/home_coming_soon"
+                android:textSize="11sp"
+                android:layout_marginBottom="20dp" />
+
+            <!-- Option: departure board (current app) -->
+            <TextView
+                android:id="@+id/optionBoard"
+                style="@style/LedText.HomeOption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/home_option_board" />
+
+            <TextView
+                android:id="@+id/optionBoardDesc"
+                style="@style/LedText.HomeOptionDesc"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/home_option_board_desc"
+                android:layout_marginBottom="20dp" />
+
+            <!-- Option: trip planner (enabled in the planner phase) -->
+            <TextView
+                android:id="@+id/optionPlanner"
+                style="@style/LedText.HomeOption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/home_option_planner" />
+
+            <TextView
+                android:id="@+id/optionPlannerDesc"
+                style="@style/LedText.HomeOptionDesc"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/home_option_planner_desc" />
+
+            <TextView
+                android:id="@+id/optionPlannerSoon"
+                style="@style/LedText.HomeOptionDesc"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/home_coming_soon"
+                android:textSize="11sp" />
+
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- Bottom row: info + settings -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center">
+
+        <TextView
+            android:id="@+id/homeInfoButton"
+            style="@style/LedText.Timestamp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/info_button"
+            android:textSize="20sp"
+            android:paddingStart="24dp"
+            android:paddingEnd="24dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <TextView
+            android:id="@+id/homeSettingsButton"
+            style="@style/LedText.Timestamp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/settings_button"
+            android:textSize="16sp"
+            android:paddingStart="24dp"
+            android:paddingEnd="24dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp"
+            android:clickable="true"
+            android:focusable="true" />
+
+    </LinearLayout>
+
+</LinearLayout>

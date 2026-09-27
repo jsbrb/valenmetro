@@ -58,6 +58,16 @@
     <string name="provenance_live">● EN VIVO</string>
     <string name="provenance_scheduled">● PROGRAMADO</string>
 
+    <!-- Home screen -->
+    <string name="home_title">VALENMETRO</string>
+    <string name="home_option_nearest">ESTACIÓN CERCANA</string>
+    <string name="home_option_nearest_desc">La estación de metro más cercana a ti</string>
+    <string name="home_option_board">TABLÓN</string>
+    <string name="home_option_board_desc">Próximos trenes en tu estación</string>
+    <string name="home_option_planner">PLANIFICA TU VIAJE</string>
+    <string name="home_option_planner_desc">Ruta y líneas hasta tu destino</string>
+    <string name="home_coming_soon">PRÓXIMAMENTE</string>
+
     <!-- Incidencias (service disruptions) -->
     <string name="incidencias_global_prefix">⚠ AVISO</string>
     <string name="incidencias_stop_prefix">⚠</string>
