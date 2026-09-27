@@ -154,6 +154,10 @@ object GtfsParser {
 
     /**
      * Parses stops.txt and returns all stops sorted alphabetically by name.
+     *
+     * Also reads stop_lat (column 3) and stop_lon (column 4) as decimal
+     * degrees. Rows with missing or malformed coordinates fall back to 0.0,
+     * matching the error-tolerance convention of the other parse methods.
      */
     fun parseStops(context: Context): List<Stop> {
         val result = mutableListOf<Stop>()
@@ -165,7 +169,9 @@ object GtfsParser {
                     result.add(
                         Stop(
                             id = id,
-                            name = cols[1].trim()
+                            name = cols[1].trim(),
+                            lat = cols.getOrNull(2)?.trim()?.toDoubleOrNull() ?: 0.0,
+                            lon = cols.getOrNull(3)?.trim()?.toDoubleOrNull() ?: 0.0
                         )
                     )
                 }
