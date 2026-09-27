@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.5.1] - 2026-09-27 (versionCode 16)
+
+### Fixed
+- El cambio de idioma no aplicaba en instalaciones desde Google Play: los App Bundles entregan a cada dispositivo solo los idiomas que coinciden con el idioma del sistema (language splits), por lo que el valenciano nunca llegaba a teléfonos configurados en español y el selector caía al idioma por defecto. Ahora todos los idiomas viajan en el módulo base (`bundle.language.enableSplit = false`), igual que en las instalaciones directas de APK
+
 ## [2.5.0] - 2026-09-27 (versionCode 15)
 
 ### Added
