@@ -53,7 +53,7 @@ line + destino por tren) para mostrar solo los trenes que sirven al viaje del us
       tramos visuales con colores de línea, CTA a tablón filtrado)
 - [x] T5: TripFilter en MainViewModel (RealTime + Scheduled) + banner "Viaje a X"
       + normalización de acentos + tests
-- [ ] T6: CHANGELOG.md + privacy-policy.html + bump de versión solo al release
+- [x] T6: CHANGELOG.md (entrada "Sin publicar"; privacy-policy ya actualizada; bump queda para el release)
 
 ## Criterios de aceptación
 - Home muestra 3 opciones y las tres abren su pantalla.

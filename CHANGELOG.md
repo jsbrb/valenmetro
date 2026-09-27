@@ -1,5 +1,25 @@
 # Changelog
 
+## [Sin publicar]
+
+### Added
+- Nueva pantalla de inicio con tres opciones: Estación cercana, Tablón y Planifica tu viaje
+- Estación cercana: ordena las estaciones por distancia en línea recta desde tu ubicación (etiquetada como tal) y abre la ruta a pie en Google Maps al tocar una estación. Sin permiso de ubicación ofrece acceso directo al tablón
+- Planifica tu viaje: origen autodetectado por geolocalización (con selección manual), destino por estación o por dirección (geocodificación → estaciones más cercanas a esa dirección), y cálculo de la ruta más rápida por la red de metro con Dijkstra sobre los datos GTFS
+- Rutas visuales por tramos: badge con el color oficial de cada línea, dirección del tren, estaciones de subida/bajada, transbordos y tiempo total estimado
+- Tablón filtrado por viaje: desde cada tramo, "VER TRENES" abre el tablón mostrando solo los trenes de esa línea y dirección (banner "🚇 línea → destino", tocar para quitar el filtro). La comparación ignora acentos y mayúsculas ("Bétera" = "Betera") porque GTFS y la API en tiempo real escriben las estaciones distinto
+
+### Changed
+- El permiso de ubicación (precisa + aproximada) se solicita solo al usar las funciones que la necesitan; la ubicación nunca sale del dispositivo
+
+### Technical
+- `Stop` ahora incluye latitud/longitud de `stops.txt`; `GeoUtils` con distancia haversine pura (JVM)
+- `LocationProvider`: ubicación one-shot framework-only (sin dependencia de play-services), presupuesto de timeout partido por intento (red primero, GPS de respaldo) y degradación graceful en todos los fallos
+- Motor de rutas `MetroGraph` + `RoutePlanner`: grafo de paradas con aristas por línea (segundos mínimos por segmento, headsigns válidos acumulados), Dijkstra sobre estados (estación, línea) con penalización de trasbordo, y colapso a tramos. `droppedTripCount` expone feeds incompletos
+- `TripFilter` en `MainViewModel` con ventana de fetch ampliada (30 trenes) mientras filtra; el filtro aplica tanto a datos en tiempo real como programados
+- Tests: motor de rutas (8 sintéticos + 4 con GTFS real), finder/URL builder de estaciones, normalización de nombres, filtro de viaje en el ViewModel, y wiring de Home/planner con Robolectric
+- Política de privacidad actualizada: uso de ubicación en el dispositivo y consultas a MetroAPI documentados
+
 ## [2.5.1] - 2026-09-27 (versionCode 16)
 
 ### Fixed
