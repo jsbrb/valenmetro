@@ -79,6 +79,18 @@
                     android:lineSpacingExtra="2dp"
                     android:layout_marginBottom="12dp" />
 
+                <!-- Non-affiliation disclaimer and official sources (Play Store deceptive claims policy) -->
+                <TextView
+                    android:id="@+id/infoDisclaimer"
+                    style="@style/LedText.Timestamp"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/info_disclaimer"
+                    android:textSize="11sp"
+                    android:gravity="center"
+                    android:lineSpacingExtra="2dp"
+                    android:layout_marginBottom="12dp" />
+
                 <!-- Separator -->
                 <View
                     android:id="@+id/infoSeparator2"

@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.5.2] - 2026-09-28 (versionCode 17)
+
+### Fixed
+- Rechazo de Google Play (política de afirmaciones engañosas): eliminado de la descripción de la tienda el enlace roto al detalle de dataset del NAP (`nap.transportes.gob.es/Files/Detail/967`, 404); las fuentes listadas pasan a ser la web de Metrovalencia, FGV y la raíz del NAP (`nap.transportes.gob.es`)
+- La renuncia de responsabilidad sube al principio del listado de la tienda: no afiliada, no autorizada, no representa a ninguna entidad pública (antes estaba al final)
+- Nueva sección de aviso de no-oficialidad con fuentes oficiales en la pantalla "Acerca de" (`InfoActivity`), en español y valenciano
+- Listing de Play Store versionado ahora en `docs_propios/listing-play-store.md` como fuente única de verdad
+
 ## [2.5.1] - 2026-09-27 (versionCode 16)
 
 ### Fixed
