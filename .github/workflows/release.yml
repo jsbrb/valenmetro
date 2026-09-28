@@ -114,6 +114,13 @@ jobs:
 
       # Sube el AAB a Google Play Console usando la service account.
       # (El input `tracks` reemplaza al deprecado `track` de la acción.)
+      #
+      # changesNotSentForReview: OBLIGATORIO mientras exista un release rechazado
+      # pendiente (política de afirmaciones engañosas, v2.5.1): la API rechaza
+      # commits de edición con "Changes cannot be sent for review automatically".
+      # Con true, la subida queda confirmada en el track pero el envío a revisión
+      # lo hace el maintainer desde Play Console (coherente con la política del
+      # repo: ninguna publicación sin decisión explícita).
       - name: Subir a Play Console
         uses: r0adkll/upload-google-play@v1
         with:
@@ -122,6 +129,7 @@ jobs:
           releaseFiles: app/build/outputs/bundle/release/app-release.aab
           tracks: ${{ github.event.inputs.track || 'internal' }}
           status: completed
+          changesNotSentForReview: true
 
       # También deja el AAB como artifact descargable (por si quieres inspeccionarlo).
       - name: Subir AAB como artifact
