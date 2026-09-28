@@ -80,6 +80,9 @@ class InfoActivity : AppCompatActivity() {
         // Description
         findViewById<TextView>(R.id.infoDescription)?.setTextColor(colors.primary)
 
+        // Non-affiliation disclaimer and official sources (dim)
+        findViewById<TextView>(R.id.infoDisclaimer)?.setTextColor(colors.dim)
+
         // Middle separator
         findViewById<View>(R.id.infoSeparator2)?.setBackgroundColor(colors.divider)
 

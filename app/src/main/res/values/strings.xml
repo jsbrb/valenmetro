@@ -23,6 +23,7 @@
     <string name="info_app_name">VALENMETRO</string>
     <string name="info_version"></string>
     <string name="info_description">Esta app combina datos en tiempo real de Metrovalencia (cuando están disponibles) con horarios programados. Si la conexión falla, muestra los tiempos programados como referencia.\n\nDatos en tiempo real proporcionados por MetroAPI (metroapi.alexbadi.es).</string>
+    <string name="info_disclaimer">Aplicación independiente desarrollada por TheNorthCode. No es una aplicación oficial y no está afiliada, asociada, autorizada ni respaldada por Metrovalencia, Ferrocarrils de la Generalitat Valenciana (FGV), la Generalitat Valenciana ni ningún otro organismo público.\n\nFuentes oficiales de la información:\n· Metrovalencia: www.metrovalencia.es\n· FGV: www.fgv.es\n· NAP Transportes: nap.transportes.gob.es</string>
     <string name="info_developer">Desarrollado por: TheNorthCode</string>
     <string name="info_personal_message">www.TheNorthCode.es</string>
     <string name="info_back_button">VOLVER</string>
