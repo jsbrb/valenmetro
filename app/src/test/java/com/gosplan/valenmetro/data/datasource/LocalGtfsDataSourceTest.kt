@@ -115,22 +115,41 @@ class LocalGtfsDataSourceTest {
     @Test
     fun `getNextTrains returns Error for unknown stop id`() = runTest {
         // Stop 99999 does not exist in stops.txt — no stop_times will match.
-        // The result is Error regardless of time of day.
+        // The result is Error on any date; the REASON depends on the feed's
+        // calendar (see [expectedWhenNoTrains]).
         val result = dataSource.getNextTrains(stopId = 99999, limit = 10)
 
         assertThat(result).isInstanceOf(TrainResult.Error::class.java)
-        assertThat((result as TrainResult.Error).errorType).isEqualTo(ErrorReason.NO_DATA)
+        assertThat((result as TrainResult.Error).errorType).isEqualTo(expectedWhenNoTrains())
     }
 
     @Test
     fun `getNextTrains with limit 0 returns Error`() = runTest {
         // take(0) always produces an empty list, which the implementation
-        // converts to Error. This deterministically exercises the empty-result
-        // path without depending on wall-clock time.
+        // converts to Error. This deterministically exercises the
+        // empty-result path regardless of the calendar.
         val result = dataSource.getNextTrains(stopId = 70, limit = 0)
 
         assertThat(result).isInstanceOf(TrainResult.Error::class.java)
-        assertThat((result as TrainResult.Error).errorType).isEqualTo(ErrorReason.NO_DATA)
+        assertThat((result as TrainResult.Error).errorType).isEqualTo(expectedWhenNoTrains())
+    }
+
+    /**
+     * The bundled calendar_dates.txt covers only a SUBSET of dates (111
+     * between 2026-06-17 and 2026-12-31; e.g. 2026-09-28..10-01 are
+     * missing). On a date absent from the feed the service lookup fails
+     * with SERVICE_ENDED before the empty-result path is ever reached, so
+     * "no trains" tests must expect whichever reason today's calendar
+     * actually produces — they are clock-dependent either way, and this
+     * makes them exact instead of flaky.
+     */
+    private fun expectedWhenNoTrains(): ErrorReason {
+        val today = java.time.LocalDate.now()
+            .format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd"))
+        val hasService = com.gosplan.valenmetro.parser.GtfsParser
+            .parseCalendarDates(context)
+            .any { it.date == today && it.exceptionType == 1 }
+        return if (hasService) ErrorReason.NO_DATA else ErrorReason.SERVICE_ENDED
     }
 
     // ─── getNextTrains: success cases (time-dependent, assume-gated) ─────

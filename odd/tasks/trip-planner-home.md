@@ -98,6 +98,17 @@ Corregidos tras el burn:
 Pendiente (aceptado): unicidad de short_name como identidad de línea documentada como supuesto
 (R3-linename-identity-merge); si el feed de FGV cambiara, droppedTripCount/tests lo delatarían.
 
+## Descubrimiento post-merge develop (2026-09-29)
+- El GTFS bundleado (calendar_dates.txt) cubre SOLO 111 fechas entre 2026-06-17 y
+  2026-12-31; hay huecos (p.ej. 2026-09-28..10-01 completos ausentes). En días sin
+  calendario, LocalGtfsDataSource devuelve SERVICE_ENDED ("Servicio finalizado por hoy")
+  aunque sea hora punta — en producción lo enmascara MetroAPI (online-first), pero el
+  fallback offline miente esos días.
+- Tests afectados corregidos para esperar la razón real del calendario de hoy
+  (expectedWhenNoTrains()).
+- FOLLOW-UP de producto/datos pendiente: distinguir "sin datos de calendario para hoy"
+  de "servicio finalizado" y/o regenerar el feed GTFS con calendario completo.
+
 ## Registro de rutas por tarea
 | Tarea | Ruta | Evidencia del trigger |
 |-------|------|----------------------|
