@@ -83,7 +83,18 @@ object LocationProvider {
 
     /** Best cached fix across providers, accepted only when fresh enough. */
     private fun freshestLastKnownWithin(lm: LocationManager): Location? =
-        bestLastKnown(lm)?.takeIf { isFreshFix(it.time, System.currentTimeMillis()) }
+        bestLastKnown(lm)?.takeIf { acceptCachedFix(it.isMock, it.time, System.currentTimeMillis()) }
+
+    /**
+     * Pure acceptance predicate for a cached fix. Mock fixes (developer/demo
+     * console injection) bypass the freshness cap: their timestamp is frozen
+     * at injection time, so age carries no information — without this
+     * exemption a console-injected demo location dies after
+     * [LAST_KNOWN_MAX_AGE_MS] even though it is the only location the
+     * environment has.
+     */
+    fun acceptCachedFix(isMock: Boolean, fixTimeMs: Long, nowMs: Long): Boolean =
+        isMock || isFreshFix(fixTimeMs, nowMs)
 
     /**
      * True when a fix timestamp is within [LAST_KNOWN_MAX_AGE_MS] of now.

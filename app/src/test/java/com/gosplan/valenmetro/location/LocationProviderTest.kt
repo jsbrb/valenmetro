@@ -39,4 +39,25 @@ class LocationProviderTest {
         // reject an otherwise good fix.
         assertThat(LocationProvider.isFreshFix(fixTimeMs = now + 5_000, nowMs = now)).isTrue()
     }
+
+    @Test
+    fun `a MOCK fix is accepted regardless of age`() {
+        // Console-injected demo locations freeze their timestamp at
+        // injection time — age must not reject them.
+        val ancient = now - LocationProvider.LAST_KNOWN_MAX_AGE_MS - 3_600_000 // 1h past the cap
+
+        assertThat(LocationProvider.acceptCachedFix(isMock = true, fixTimeMs = ancient, nowMs = now)).isTrue()
+    }
+
+    @Test
+    fun `a non-mock stale fix is still rejected`() {
+        val ancient = now - LocationProvider.LAST_KNOWN_MAX_AGE_MS - 3_600_000
+
+        assertThat(LocationProvider.acceptCachedFix(isMock = false, fixTimeMs = ancient, nowMs = now)).isFalse()
+    }
+
+    @Test
+    fun `a non-mock fresh fix is accepted`() {
+        assertThat(LocationProvider.acceptCachedFix(isMock = false, fixTimeMs = now, nowMs = now)).isTrue()
+    }
 }
