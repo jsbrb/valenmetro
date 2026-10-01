@@ -102,9 +102,14 @@ class NearestStationActivity : AppCompatActivity() {
         }
     }
 
+    /** In-flight locate guard + visual feedback for the retry button. */
+    private var locating = false
+
     /** Runs the locate → rank → render flow. Safe to call repeatedly (retry). */
     private fun locate() {
-        renderStatus(getString(R.string.nearest_locating), actionLabel = null, action = null)
+        if (locating) return
+        locating = true
+        renderLocating()
         lifecycleScope.launch {
             try {
                 val location = LocationProvider.currentLocation(this@NearestStationActivity)
@@ -139,8 +144,21 @@ class NearestStationActivity : AppCompatActivity() {
                 // asset read or rendering failures must render the retry
                 // state, never crash the process.
                 renderUnavailable()
+            } finally {
+                locating = false
             }
         }
+    }
+
+    /** "Searching" state: the retry button stays visible but disabled (work in progress). */
+    private fun renderLocating() {
+        nearestList.visibility = View.GONE
+        statusArea.visibility = View.VISIBLE
+        statusText.text = getString(R.string.nearest_locating)
+        actionButton.visibility = View.VISIBLE
+        actionButton.text = getString(R.string.nearest_retry)
+        actionButton.isEnabled = false
+        actionButton.alpha = 0.5f
     }
 
     /** Retryable "location unavailable" state (no fix, empty ranking, IO failure). */
@@ -157,6 +175,9 @@ class NearestStationActivity : AppCompatActivity() {
         nearestList.visibility = View.GONE
         statusArea.visibility = View.VISIBLE
         statusText.text = getString(R.string.nearest_denied)
+        actionButton.visibility = View.VISIBLE
+        actionButton.isEnabled = true
+        actionButton.alpha = 1f
         actionButton.text = getString(R.string.nearest_open_board)
         actionButton.setOnClickListener {
             startActivity(Intent(this, MainActivity::class.java))
@@ -170,6 +191,8 @@ class NearestStationActivity : AppCompatActivity() {
         statusText.text = message
         if (actionLabel != null && action != null) {
             actionButton.visibility = View.VISIBLE
+            actionButton.isEnabled = true
+            actionButton.alpha = 1f
             actionButton.text = actionLabel
             actionButton.setOnClickListener { action() }
         } else {

@@ -26,10 +26,13 @@ import kotlin.coroutines.resume
  * - API 30+: [LocationManager.getCurrentLocation], NETWORK provider first
  *   (fast, works indoors) with GPS as fallback. Each attempt gets its own
  *   half of the total budget, so a pending attempt can never starve the
- *   fallback (review finding R3-shared-timeout-starves-network).
- * - API 26–29: best recent [LocationManager.getLastKnownLocation] across
- *   providers; if none, one [LocationManager.requestSingleUpdate] (deprecated
- *   but functional below API 30) bounded by the same half-budget rule.
+ *   fallback (review finding R3-shared-timeout-starves-network). When no
+ *   fresh fix arrives, the best cached fix is used if it is recent enough
+ *   (see [LAST_KNOWN_MAX_AGE_MS]) — closes review finding
+ *   R3-stale-last-known with an explicit bound instead of trusting any age.
+ * - API 26–29: best recent cached fix; if none, one
+ *   [LocationManager.requestSingleUpdate] (deprecated but functional below
+ *   API 30) bounded by the same half-budget rule.
  * - Every failure mode returns null — callers render the "location
  *   unavailable" state, never crash.
  */
@@ -37,6 +40,13 @@ object LocationProvider {
 
     /** Total budget to obtain any fix (split across provider attempts). */
     private const val DEFAULT_TIMEOUT_MS = 12_000L
+
+    /**
+     * A cached fix older than this is rejected: a stale fix can describe a
+     * different city (hours-old lastKnown), which would rank stations
+     * wrong while looking confident.
+     */
+    const val LAST_KNOWN_MAX_AGE_MS: Long = 15 * 60_000L
 
     /** True when either location permission is granted. */
     fun hasLocationPermission(context: Context): Boolean =
@@ -65,10 +75,22 @@ object LocationProvider {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             getCurrentLocation(context, lm, LocationManager.NETWORK_PROVIDER, attemptBudget)
                 ?: getCurrentLocation(context, lm, LocationManager.GPS_PROVIDER, attemptBudget)
+                ?: freshestLastKnownWithin(lm)
         } else {
-            bestLastKnown(lm) ?: requestSingleUpdate(lm, attemptBudget)
+            freshestLastKnownWithin(lm) ?: requestSingleUpdate(lm, attemptBudget)
         }
     }
+
+    /** Best cached fix across providers, accepted only when fresh enough. */
+    private fun freshestLastKnownWithin(lm: LocationManager): Location? =
+        bestLastKnown(lm)?.takeIf { isFreshFix(it.time, System.currentTimeMillis()) }
+
+    /**
+     * True when a fix timestamp is within [LAST_KNOWN_MAX_AGE_MS] of now.
+     * Pure — unit-testable on the JVM without Android.
+     */
+    fun isFreshFix(fixTimeMs: Long, nowMs: Long): Boolean =
+        nowMs - fixTimeMs <= LAST_KNOWN_MAX_AGE_MS
 
     /** One-shot location on API 30+, bounded by its own [timeoutMs]. */
     private suspend fun getCurrentLocation(
