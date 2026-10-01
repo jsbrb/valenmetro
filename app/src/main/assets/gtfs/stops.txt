@@ -56,7 +56,6 @@ stop_id,stop_name,stop_lat,stop_lon,zone_id
 65,Entrepins,39.5433349609,-0.5139539838,B
 47,La Vallesa,39.5378417969,-0.4979777634,A B
 46,La Canyada,39.5268058777,-0.4871222079,A B
-198,Font del Barranc,39.5168998,-0.4716618,A B
 45,Fuente del Jarro,39.5111732483,-0.4645166695,A B
 77,Santa Rita,39.505657196,-0.4551055431,A B
 66,Machado,39.4924316406,-0.3587944508,A
@@ -142,3 +141,5 @@ stop_id,stop_name,stop_lat,stop_lon,zone_id
 195,Oceanogràfic,39.452038,-0.347342,A
 196,Moreres,39.45015,-0.338408,A
 197,Natzaret,39.449889,-0.334674,A
+198,Font del Barranc,39.5168998,-0.4716618,A B
+100,Fira València,39.5041427612,-0.4254944324,A B

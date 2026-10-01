@@ -60,10 +60,10 @@ class LocalGtfsDataSourceTest {
     // ─── getStops: deterministic ─────────────────────────────────────────
 
     @Test
-    fun `getStops returns all 143 stops from GTFS`() = runTest {
+    fun `getStops returns all 144 stops from GTFS`() = runTest {
         val stops = dataSource.getStops()
 
-        assertThat(stops).hasSize(143)
+        assertThat(stops).hasSize(144)
     }
 
     @Test
@@ -96,9 +96,9 @@ class LocalGtfsDataSourceTest {
     // ─── getNextTrains: error cases (deterministic) ──────────────────────
 
     // Note: STALE_DATA detection (GTFS expired) is implemented in LocalGtfsDataSource.getNextTrains
-    // but not tested here because the test assets contain valid data until 2026-12-26.
+    // but not tested here because the refreshed test assets contain valid data until 2026-12-27.
     // STALE_DATA will be triggered automatically when today > max(calendar_dates.date).
-    // Manual verification: after 2026-12-26, the app should show "Horarios desactualizados".
+    // Manual verification: after 2026-12-27, the app should show "Horarios desactualizados".
 
     @Test
     fun `getNextTrains returns Error before loadData`() = runTest {

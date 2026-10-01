@@ -24,10 +24,10 @@ class GtfsParserStopsTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     @Test
-    fun `parseStops returns all 143 stops`() {
+    fun `parseStops returns all 144 stops`() {
         val stops = GtfsParser.parseStops(context)
 
-        assertThat(stops).hasSize(143)
+        assertThat(stops).hasSize(144)
     }
 
     @Test
