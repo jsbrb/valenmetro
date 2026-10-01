@@ -28,7 +28,9 @@
     <string name="info_developer">Desenvolupat per: TheNorthCode</string>
     <string name="info_personal_message">www.TheNorthCode.es</string>
     <string name="info_back_button">TORNAR</string>
+    <string name="menu_button">MENÚ</string>
     <string name="info_button">ℹ</string>
+    <string name="info_label">Informació</string>
 
     <!-- Station selector search -->
     <string name="search_station_hint">Cercar estació…</string>

@@ -97,33 +97,63 @@
         android:orientation="horizontal"
         android:gravity="center">
 
-        <TextView
+        <LinearLayout
             android:id="@+id/homeInfoButton"
-            style="@style/LedText.Timestamp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/info_button"
-            android:textSize="20sp"
-            android:paddingStart="24dp"
-            android:paddingEnd="24dp"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:paddingStart="32dp"
+            android:paddingEnd="32dp"
             android:paddingTop="12dp"
             android:paddingBottom="12dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
-            android:focusable="true" />
+            android:focusable="true">
+            <ImageView
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:src="@drawable/ic_info"
+                android:contentDescription="@string/info_label"
+                android:scaleType="fitCenter" />
+            <TextView
+                android:id="@+id/homeInfoLabel"
+                style="@style/LedText.Timestamp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/info_label"
+                android:textSize="14sp"
+                android:layout_marginTop="4dp" />
+        </LinearLayout>
 
-        <TextView
+        <LinearLayout
             android:id="@+id/homeSettingsButton"
-            style="@style/LedText.Timestamp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/settings_button"
-            android:textSize="16sp"
-            android:paddingStart="24dp"
-            android:paddingEnd="24dp"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:paddingStart="32dp"
+            android:paddingEnd="32dp"
             android:paddingTop="12dp"
             android:paddingBottom="12dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
-            android:focusable="true" />
+            android:focusable="true">
+            <ImageView
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:src="@drawable/ic_settings"
+                android:contentDescription="@string/settings_button"
+                android:scaleType="fitCenter" />
+            <TextView
+                android:id="@+id/homeSettingsLabel"
+                style="@style/LedText.Timestamp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_button"
+                android:textSize="14sp"
+                android:layout_marginTop="4dp" />
+        </LinearLayout>
 
     </LinearLayout>
 

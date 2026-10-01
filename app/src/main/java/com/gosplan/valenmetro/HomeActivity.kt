@@ -10,8 +10,8 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 
 /**
- * Home screen (launcher). Entry point presenting the app's three functions:
- * nearest station, departure board, and trip planner.
+ * Home menu screen, opened from the departure board's MENÚ button. Presents
+ * the app's three functions: nearest station, departure board, and trip planner.
  *
  * The two new features (nearest station, trip planner) are delivered in later
  * phases; until then their buttons render disabled with a "coming soon" label
@@ -59,11 +59,11 @@ class HomeActivity : AppCompatActivity() {
             startActivity(Intent(this, TripPlannerActivity::class.java))
         }
 
-        // Bottom row quick access.
-        findViewById<TextView>(R.id.homeInfoButton).setOnClickListener {
+        // Bottom row quick access (icon+label stacks).
+        findViewById<View>(R.id.homeInfoButton).setOnClickListener {
             startActivity(Intent(this, InfoActivity::class.java))
         }
-        findViewById<TextView>(R.id.homeSettingsButton).setOnClickListener {
+        findViewById<View>(R.id.homeSettingsButton).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
 
@@ -99,7 +99,7 @@ class HomeActivity : AppCompatActivity() {
             R.id.optionNearestDesc,
             R.id.optionBoardDesc,
             R.id.optionPlannerDesc,
-            R.id.homeInfoButton, R.id.homeSettingsButton,
+            R.id.homeInfoLabel, R.id.homeSettingsLabel,
             R.id.homePersonalMessage
         ).forEach { id ->
             findViewById<TextView>(id)?.setTextColor(colors.dim)

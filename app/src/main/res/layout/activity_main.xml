@@ -272,24 +272,60 @@
         android:gravity="center"
         android:text="" />
 
-    <!-- Back button — returns to the home menu -->
+    <!-- Personal footer with subtle blink (restored from pre-home releases) -->
     <TextView
-        android:id="@+id/backButton"
+        android:id="@+id/personalMessage"
+        style="@style/LedText.PersonalMessage"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/info_back_button"
         android:gravity="center"
-        android:minHeight="48dp"
-        android:paddingTop="12dp"
-        android:paddingBottom="12dp"
-        android:fontFamily="monospace"
-        android:textColor="@color/black"
-        android:textSize="18sp"
-        android:textStyle="bold"
-        android:letterSpacing="0.15"
-        android:background="@color/amber"
-        android:clickable="true"
-        android:focusable="true"
-        android:layout_marginTop="8dp" />
+        android:text="@string/personal_message"
+        android:layout_marginTop="4dp" />
+
+    <!-- Bottom actions: menu + exit (the board is the launcher screen) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginTop="8dp">
+        <TextView
+            android:id="@+id/menuButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginEnd="4dp"
+            android:text="@string/menu_button"
+            android:gravity="center"
+            android:minHeight="48dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp"
+            android:fontFamily="monospace"
+            android:textColor="@color/black"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:letterSpacing="0.15"
+            android:background="@color/amber"
+            android:clickable="true"
+            android:focusable="true" />
+        <TextView
+            android:id="@+id/exitButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="4dp"
+            android:text="@string/exit_button"
+            android:gravity="center"
+            android:minHeight="48dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp"
+            android:fontFamily="monospace"
+            android:textColor="@color/black"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:letterSpacing="0.15"
+            android:background="@color/amber"
+            android:clickable="true"
+            android:focusable="true" />
+    </LinearLayout>
 
 </LinearLayout>

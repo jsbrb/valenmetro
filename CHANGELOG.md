@@ -11,6 +11,10 @@
 
 ### Changed
 - El permiso de ubicación (precisa + aproximada) se solicita solo al usar las funciones que la necesitan; la ubicación nunca sale del dispositivo
+- El tablón vuelve a ser la pantalla principal de la app; el menú se abre con el nuevo botón MENÚ
+- Pie "APP creada por TheNorthCode" restaurado en el tablón, con su parpadeo sutil (respeta la escala de animación del sistema)
+- El botón VOLVER del tablón se sustituye por dos botones: MENÚ y SALIR
+- El menú muestra iconos de ajustes e información con leyenda, iguales a los del tablón
 
 ### Technical
 - `Stop` ahora incluye latitud/longitud de `stops.txt`; `GeoUtils` con distancia haversine pura (JVM)

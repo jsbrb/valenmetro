@@ -13,14 +13,13 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
- * Robolectric tests for [HomeActivity], the app's launcher screen.
+ * Robolectric tests for [HomeActivity], the home menu screen.
  *
- * Covers the two contracts later phases depend on:
- * 1. HomeActivity is THE launcher activity (the manifest change that made the
- *    home menu the app's entry point).
+ * Covers the contracts the screens depend on:
+ * 1. MainActivity (the departure board) is THE launcher activity (the board
+ *    is the app's entry point; the menu opens from the MENÚ button).
  * 2. The "departure board" option opens [MainActivity].
- * 3. Features not yet delivered (nearest station, trip planner) are present
- *    but disabled — the menu ships coherent on every intermediate release.
+ * 3. Every home option is present and enabled.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -30,14 +29,14 @@ class HomeActivityTest {
         ApplicationProvider.getApplicationContext()
 
     @Test
-    fun `HomeActivity is the launcher activity`() {
+    fun `MainActivity is the launcher activity`() {
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
             .setPackage(application.packageName)
 
         val resolved = application.packageManager.resolveActivity(intent, PackageManager.MATCH_ALL)
 
         assertThat(resolved).isNotNull()
-        assertThat(resolved!!.activityInfo.name).isEqualTo(HomeActivity::class.java.name)
+        assertThat(resolved!!.activityInfo.name).isEqualTo(MainActivity::class.java.name)
     }
 
     @Test

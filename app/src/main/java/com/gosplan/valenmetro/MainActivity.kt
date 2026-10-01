@@ -9,6 +9,7 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
 import android.view.WindowManager
+import android.view.animation.AnimationUtils
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.core.view.ViewCompat
@@ -126,7 +127,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var retryButton: TextView
     private lateinit var loadingSpinner: ProgressBar
     private lateinit var lastUpdate: TextView
-    private lateinit var backButton: TextView
+    private lateinit var personalMessage: TextView
+    private lateinit var menuButton: TextView
+    private lateinit var exitButton: TextView
     private lateinit var infoButton: ImageButton
     private lateinit var settingsButton: ImageButton
     private lateinit var topSeparator: View
@@ -180,7 +183,9 @@ class MainActivity : AppCompatActivity() {
         retryButton = findViewById(R.id.retryButton)
         loadingSpinner = findViewById(R.id.loadingSpinner)
         lastUpdate = findViewById(R.id.lastUpdate)
-        backButton = findViewById(R.id.backButton)
+        personalMessage = findViewById(R.id.personalMessage)
+        menuButton = findViewById(R.id.menuButton)
+        exitButton = findViewById(R.id.exitButton)
         infoButton = findViewById(R.id.infoButton)
         settingsButton = findViewById(R.id.settingsButton)
         topSeparator = findViewById(R.id.topSeparator)
@@ -227,8 +232,10 @@ class MainActivity : AppCompatActivity() {
         tripFilterBanner = findViewById(R.id.tripFilterBanner)
         setupTripFilter(intent)
 
-        // Back button: return to the home menu
-        backButton.setOnClickListener { finish() }
+        // Menu button: open the home menu (Main is singleTask root, so no duplicate stacks)
+        menuButton.setOnClickListener { startActivity(Intent(this, HomeActivity::class.java)) }
+        // Exit button: close the app
+        exitButton.setOnClickListener { finishAffinity() }
 
         // Info button: open info screen
         infoButton.setOnClickListener {
@@ -245,6 +252,16 @@ class MainActivity : AppCompatActivity() {
 
         // Start the clock immediately
         startClock()
+
+        // Start subtle blink animation on personal message (if animations enabled)
+        val animationScale = android.provider.Settings.Global.getFloat(
+            contentResolver,
+            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f
+        )
+        if (animationScale > 0f) {
+            personalMessage.startAnimation(AnimationUtils.loadAnimation(this, R.anim.blink))
+        }
 
         // Observe ViewModel state and kick off the initial GTFS load
         observeViewModel()
@@ -377,6 +394,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.stationCaret).setTextColor(colors.dim)
         statusMessage.setTextColor(colors.primary)
         lastUpdate.setTextColor(colors.dim)
+        personalMessage.setTextColor(colors.dim)
 
         // Separator colors
         topSeparator.setBackgroundColor(colors.primary)
@@ -392,9 +410,11 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // Back button: black text on theme-colored background
-        backButton.setTextColor(Color.BLACK)
-        backButton.setBackgroundColor(colors.buttonBg)
+        // Menu/exit buttons: black text on theme-colored background
+        menuButton.setTextColor(Color.BLACK)
+        menuButton.setBackgroundColor(colors.buttonBg)
+        exitButton.setTextColor(Color.BLACK)
+        exitButton.setBackgroundColor(colors.buttonBg)
 
         // Trip filter banner: same button treatment (visible only while filtering)
         tripFilterBanner.setTextColor(Color.BLACK)
