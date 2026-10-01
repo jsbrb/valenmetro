@@ -27,7 +27,7 @@
         android:alpha="0.6"
         android:layout_marginBottom="8dp" />
 
-    <!-- Options area: centered vertically in the remaining space -->
+    <!-- Options area: top-aligned below the title (feedback: not centered) -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -36,7 +36,8 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
+            android:layout_gravity="center_horizontal|top"
+            android:layout_marginTop="16dp"
             android:orientation="vertical">
 
             <!-- Option: nearest station -->
@@ -89,7 +90,7 @@
         </LinearLayout>
     </FrameLayout>
 
-    <!-- Bottom row: info + settings -->
+    <!-- Bottom row: info + settings quick access (kept in place per feedback) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -125,5 +126,42 @@
             android:focusable="true" />
 
     </LinearLayout>
+
+    <!-- Thin separator -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/divider_amber"
+        android:layout_marginBottom="4dp" />
+
+    <!-- Personal message (same footer as the departure board had) -->
+    <TextView
+        android:id="@+id/homePersonalMessage"
+        style="@style/LedText.PersonalMessage"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="@string/personal_message"
+        android:layout_marginTop="4dp" />
+
+    <!-- Exit button: the app is exited from the home root -->
+    <TextView
+        android:id="@+id/homeExitButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/exit_button"
+        android:gravity="center"
+        android:minHeight="48dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="12dp"
+        android:fontFamily="monospace"
+        android:textColor="@color/black"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:letterSpacing="0.15"
+        android:background="@color/amber"
+        android:clickable="true"
+        android:focusable="true"
+        android:layout_marginTop="8dp" />
 
 </LinearLayout>

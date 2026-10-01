@@ -66,6 +66,9 @@ class HomeActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.homeSettingsButton).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
+
+        // Exit: the app is closed from the home root.
+        findViewById<TextView>(R.id.homeExitButton).setOnClickListener { finishAffinity() }
     }
 
     /**
@@ -96,9 +99,16 @@ class HomeActivity : AppCompatActivity() {
             R.id.optionNearestDesc,
             R.id.optionBoardDesc,
             R.id.optionPlannerDesc,
-            R.id.homeInfoButton, R.id.homeSettingsButton
+            R.id.homeInfoButton, R.id.homeSettingsButton,
+            R.id.homePersonalMessage
         ).forEach { id ->
             findViewById<TextView>(id)?.setTextColor(colors.dim)
+        }
+
+        // Exit button: black text on theme-colored background.
+        findViewById<TextView>(R.id.homeExitButton)?.let {
+            it.setTextColor(Color.BLACK)
+            it.setBackgroundColor(colors.buttonBg)
         }
     }
 }

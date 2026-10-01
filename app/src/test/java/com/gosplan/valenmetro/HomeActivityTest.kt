@@ -89,4 +89,22 @@ class HomeActivityTest {
             }
         }
     }
+
+    @Test
+    fun `home renders footer with personal message and exit button`() {
+        ActivityScenario.launch(HomeActivity::class.java).use { scenario ->
+            scenario.onActivity { home ->
+                val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+
+                val message =
+                    home.findViewById<android.widget.TextView>(R.id.homePersonalMessage)
+                assertThat(message.text).isEqualTo(context.getString(R.string.personal_message))
+
+                val exit =
+                    home.findViewById<android.widget.TextView>(R.id.homeExitButton)
+                assertThat(exit.text).isEqualTo(context.getString(R.string.exit_button))
+                assertThat(exit.isClickable).isTrue()
+            }
+        }
+    }
 }
