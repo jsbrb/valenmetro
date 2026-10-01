@@ -72,8 +72,21 @@ con el footer parpadeante que tenía la v2.5.2 y una salida explícita.
 - assess post-commit 395ff36 (base d8c6497): risk=high, review_due=true
   (high_risk; 219.958 líneas del slice — domina el feed 22fd386, el rediseño son
   ~197 líneas UI).
-- Preflight STATUS en curso; resultado: (pendiente — actualizar al cerrar).
+- Consent v3 GRANTED por el usuario (preflight SDD de sesión: Automatic/OpenSpec/
+  Ask me). START OK → lineage review-d27f471765e4a21b, 4 slots 4R con prompts
+  binding compactos (~450 car.) → los 4 fallaron con
+  `opencode_review_transport_materialization_unavailable` (fallo nº 7-10 del
+  transporte; independiente del formato de prompt). STATUS reofreció los slots.
+- Defecto reportado con consentimiento: comentario de ocurrencia en
+  Gentleman-Programming/gentle-ai#4873 (tracker canónico de la clase, 6 ocurrencias
+  previas 3.4.0→3.7.0; el fix asociado #4545 está contenido en 3.7.0 y la regresión
+  persiste; v4.0.0 reescribe el transporte pero declara no estar probado con
+  reviewer models reales → no es fix publicado relevante).
+- Lineage liberado vía abandon (operator_disposition, binding exacto) — candidato
+  validado por suite (28 tasks OK) + emulador (launcher abre MainActivity).
+- Sistema limpio tras abandon: action=start, applicability=unrelated.
 
 ## Próximo paso
-Cerrar el candidato de review (consent → collect → acknowledge) o dejarlo documentado
-según decida el usuario.
+Nada pendiente del rediseño. Siguientes reviews: si el transporte sigue roto, la
+clase ya está documentada en #4873; considerar v4.0.0 (reescribe el transporte)
+como línea de futuro, decisión del usuario.
