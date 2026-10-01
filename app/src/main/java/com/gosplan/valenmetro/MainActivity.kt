@@ -779,6 +779,7 @@ class MainActivity : AppCompatActivity() {
                     ErrorReason.STATION_CLOSED -> getString(R.string.station_closed)
                     ErrorReason.NETWORK_ERROR -> getString(R.string.network_error)
                     ErrorReason.STALE_DATA -> getString(R.string.stale_data)
+                    ErrorReason.CALENDAR_GAP -> getString(R.string.calendar_gap)
                     ErrorReason.UNKNOWN -> getString(R.string.no_trains)
                 }
                 stopCountdown()

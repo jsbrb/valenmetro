@@ -12,6 +12,7 @@
     <string name="station_closed">Estación cerrada</string>
     <string name="network_error">Error de conexión</string>
     <string name="stale_data">Horarios desactualizados</string>
+    <string name="calendar_gap">Horarios no disponibles para hoy</string>
     <string name="retry">Reintentar</string>
     <string name="last_update_prefix">Actualizado:</string>
     <string name="arriving">>>></string>

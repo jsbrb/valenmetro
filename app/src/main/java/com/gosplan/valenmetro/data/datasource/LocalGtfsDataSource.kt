@@ -112,7 +112,19 @@ class LocalGtfsDataSource(private val context: Context) : TrainDataSource {
             .toSet()
 
         if (activeServiceIds.isEmpty()) {
-            return TrainResult.Error("No active service for $todayStr", ErrorReason.SERVICE_ENDED)
+            // Today LISTED in calendar_dates (only removals) → service
+            // genuinely does not run today. Today completely ABSENT → the
+            // bundled feed has no schedule data for this date (documented
+            // gap), which is not the same as "service ended".
+            val todayListed = calendarDates.any { it.date == todayStr }
+            return if (todayListed) {
+                TrainResult.Error("No active service for $todayStr", ErrorReason.SERVICE_ENDED)
+            } else {
+                TrainResult.Error(
+                    "No calendar data for $todayStr (feed gap)",
+                    ErrorReason.CALENDAR_GAP
+                )
+            }
         }
 
         // Step 2: Get active trip_ids for those services

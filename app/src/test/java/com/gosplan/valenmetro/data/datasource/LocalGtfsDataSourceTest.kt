@@ -137,19 +137,21 @@ class LocalGtfsDataSourceTest {
     /**
      * The bundled calendar_dates.txt covers only a SUBSET of dates (111
      * between 2026-06-17 and 2026-12-31; e.g. 2026-09-28..10-01 are
-     * missing). On a date absent from the feed the service lookup fails
-     * with SERVICE_ENDED before the empty-result path is ever reached, so
-     * "no trains" tests must expect whichever reason today's calendar
-     * actually produces — they are clock-dependent either way, and this
-     * makes them exact instead of flaky.
+     * missing). "No trains" tests must expect the reason today's calendar
+     * actually produces:
+     * - today listed with active service → the empty-result path (NO_DATA);
+     * - today listed but explicitly removed → SERVICE_ENDED;
+     * - today completely absent from the feed → CALENDAR_GAP.
      */
     private fun expectedWhenNoTrains(): ErrorReason {
         val today = java.time.LocalDate.now()
             .format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd"))
-        val hasService = com.gosplan.valenmetro.parser.GtfsParser
-            .parseCalendarDates(context)
-            .any { it.date == today && it.exceptionType == 1 }
-        return if (hasService) ErrorReason.NO_DATA else ErrorReason.SERVICE_ENDED
+        val entries = com.gosplan.valenmetro.parser.GtfsParser.parseCalendarDates(context)
+        return when {
+            entries.any { it.date == today && it.exceptionType == 1 } -> ErrorReason.NO_DATA
+            entries.any { it.date == today } -> ErrorReason.SERVICE_ENDED
+            else -> ErrorReason.CALENDAR_GAP
+        }
     }
 
     // ─── getNextTrains: success cases (time-dependent, assume-gated) ─────

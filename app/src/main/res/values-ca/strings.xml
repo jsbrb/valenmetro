@@ -12,6 +12,7 @@
     <string name="station_closed">Estació tancada</string>
     <string name="network_error">Error de connexió</string>
     <string name="stale_data">Horaris desactualitzats</string>
+    <string name="calendar_gap">Horaris no disponibles per a hui</string>
     <string name="retry">Reintentar</string>
     <string name="last_update_prefix">Actualitzat:</string>
     <string name="arriving">>>></string>

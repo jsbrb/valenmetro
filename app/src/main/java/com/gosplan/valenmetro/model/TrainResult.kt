@@ -22,6 +22,14 @@ enum class ErrorReason {
     /** GTFS calendar_dates has expired (today > last date in feed). */
     STALE_DATA,
 
+    /**
+     * Today is absent from the bundled GTFS calendar_dates feed (a gap
+     * inside the feed's date range — e.g. 2026-09-28..10-01). Distinct from
+     * [SERVICE_ENDED]: the schedule data for this date simply does not
+     * exist in the feed, so claiming "service has ended" would be wrong.
+     */
+    CALENDAR_GAP,
+
     /** Catch-all for unexpected errors. */
     UNKNOWN
 }
