@@ -53,8 +53,20 @@ al no ser que vaya a tablón y vuelva al menú". Y quiere la versión visible en
       VALENMETRO → v2.5.2 → 3 opciones → Información/Ajustes → footer → SALIR)
 
 ## Review (RDD)
-- assess al cierre del checkpoint: (resultado pendiente — veredicto y decisión del
-  usuario sobre consentimiento, slice d8c6497..HEAD dominado por el feed parked).
+- assess al cierre del checkpoint: high/due (high_risk; slice d8c6497..HEAD dominado
+  por el feed parked; commits nuevos ~60 líneas UI).
+- STATUS preflight: stop/managed_assets_outdated (v4.0.0 publicada) → continuación
+  `gentle-ai sync --agent opencode` ejecutada (28 archivos gestionados actualizados)
+  → preflight OK.
+- Consent v3 GRANTED → START (lineage review-3df4cae68f5514e1) → 4 slots compactos →
+  los 4 fallaron con `opencode_review_transport_materialization_unavailable`
+  (ocurrencias 11-14 de este instalador). El fallo SOBREVIVE al sync completo de
+  assets → apunta al binario/plugin, no a assets viejos. Segunda ocurrencia
+  documentada en #4873 (comentario 2).
+- Lineage liberado vía abandon (operator_disposition). Sistema limpio
+  (action=start, applicability=unrelated).
+- Conclusión: candidatos verificados por suite + dispositivo mientras el defecto
+  upstream siga abierto; revisar #4873 antes de futuros ciclos de review largos.
 
 ## Criterios de aceptación
 - Cambiar tema en Ajustes y volver al menú: colores actualizados sin pasar por tablón.
