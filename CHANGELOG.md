@@ -8,6 +8,7 @@
 - Planifica tu viaje: origen autodetectado por geolocalización (con selección manual), destino por estación o por dirección (geocodificación → estaciones más cercanas a esa dirección), y cálculo de la ruta más rápida por la red de metro con Dijkstra sobre los datos GTFS
 - Rutas visuales por tramos: badge con el color oficial de cada línea, dirección del tren, estaciones de subida/bajada, transbordos y tiempo total estimado
 - Tablón filtrado por viaje: desde cada tramo, "VER TRENES" abre el tablón mostrando solo los trenes de esa línea y dirección (banner "🚇 línea → destino", tocar para quitar el filtro). La comparación ignora acentos y mayúsculas ("Bétera" = "Betera") porque GTFS y la API en tiempo real escriben las estaciones distinto
+- El menú de inicio muestra la versión de la app en pequeño bajo el título VALENMETRO
 
 ### Changed
 - El permiso de ubicación (precisa + aproximada) se solicita solo al usar las funciones que la necesitan; la ubicación nunca sale del dispositivo

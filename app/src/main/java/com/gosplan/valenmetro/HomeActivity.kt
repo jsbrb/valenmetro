@@ -89,6 +89,12 @@ class HomeActivity : AppCompatActivity() {
 
         findViewById<TextView>(R.id.homeTitle)?.setTextColor(colors.primary)
 
+        // App version under the title (same pattern as InfoActivity).
+        findViewById<TextView>(R.id.homeVersion)?.let {
+            it.text = "v${BuildConfig.VERSION_NAME}"
+            it.setTextColor(colors.dim)
+        }
+
         findViewById<View>(R.id.homeSeparator)?.let {
             it.setBackgroundColor(colors.primary)
             it.alpha = 0.6f

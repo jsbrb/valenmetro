@@ -18,6 +18,16 @@
         android:layout_marginTop="16dp"
         android:layout_marginBottom="4dp" />
 
+    <!-- App version (populated from BuildConfig in HomeActivity) -->
+    <TextView
+        android:id="@+id/homeVersion"
+        style="@style/LedText.Timestamp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textSize="12sp"
+        android:gravity="center"
+        android:layout_marginBottom="4dp" />
+
     <!-- Decorative separator -->
     <View
         android:id="@+id/homeSeparator"

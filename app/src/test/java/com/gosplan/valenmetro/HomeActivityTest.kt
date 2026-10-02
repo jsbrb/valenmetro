@@ -106,4 +106,15 @@ class HomeActivityTest {
             }
         }
     }
+
+    @Test
+    fun `home shows the app version under the title`() {
+        ActivityScenario.launch(HomeActivity::class.java).use { scenario ->
+            scenario.onActivity { home ->
+                val version =
+                    home.findViewById<android.widget.TextView>(R.id.homeVersion)
+                assertThat(version.text).isEqualTo("v" + BuildConfig.VERSION_NAME)
+            }
+        }
+    }
 }
