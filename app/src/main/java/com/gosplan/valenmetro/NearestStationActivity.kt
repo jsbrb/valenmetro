@@ -211,6 +211,14 @@ class NearestStationActivity : AppCompatActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+
+        // Theme may have changed in Settings while we were paused → re-apply
+        // fresh colors (applyTheme is idempotent over this screen's views).
+        applyTheme()
+    }
+
     private fun applyTheme() {
         val colors = ThemeManager.getColors(this)
 
