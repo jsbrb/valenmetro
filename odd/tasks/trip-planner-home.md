@@ -123,6 +123,13 @@ Pendiente (aceptado): unicidad de short_name como identidad de línea documentad
   filtro: dentro / fuera / umbral).
 - Nota verificada: Catarroja NO tiene estación en el feed GTFS (la rama sur de L1
   termina en Castelló de la Ribera) — el ejemplo del usuario era exacto.
+- Refinamiento posterior (76a5625, feedback del usuario): filas del diálogo ahora
+  VERTICALES (calle arriba, localidad debajo — la horizontal aplastaba la calle) y
+  prompt opcional de número de portal para matches sin dígitos (una avenida larga
+  geocodifica al centro de la calle; con número se geocodifica el punto exacto).
+  Verificado en emulador: prompt visible, "210" afinó el punto (Ayora a 392 m vs
+  401 m del centro de calle). SALTAR conserva el punto de calle; matches con
+  número ya incluido no preguntan.
 
 ## Registro de rutas por tarea
 | Tarea | Ruta | Evidencia del trigger |
