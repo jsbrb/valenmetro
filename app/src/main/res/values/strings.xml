@@ -98,6 +98,8 @@
     <string name="planner_no_route">No hay ruta disponible entre esas estaciones</string>
     <string name="planner_error">No se pudo calcular la ruta</string>
     <string name="planner_address_none">No se encontró la dirección</string>
+    <string name="planner_address_confirm">¿A dónde quieres ir?</string>
+    <string name="planner_address_out_of_area">No encontramos esa dirección cerca de la red de Metrovalencia</string>
     <string name="planner_leg_direction">→ dirección %1$s</string>
     <string name="planner_minutes">~%1$d min</string>
     <string name="planner_transfer">⇄ Transbordo en %1$s</string>

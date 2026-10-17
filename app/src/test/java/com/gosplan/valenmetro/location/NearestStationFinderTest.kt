@@ -78,4 +78,37 @@ class NearestStationFinderTest {
 
         assertThat(NearestStationFinder.formatDistance(2437.0)).isEqualTo("2,4 km")
     }
+
+    @Test
+    fun `isWithinNetworkArea accepts points close to a station`() {
+        // Catarroja sits a few km from the southern L1 terminus: a valid destination.
+        assertThat(
+            NearestStationFinder.isWithinNetworkArea(
+                listOf(torrent, torrentAv, espanya),
+                lat = 39.3995, lon = -0.4528,
+                maxMeters = 30_000.0
+            )
+        ).isTrue()
+    }
+
+    @Test
+    fun `isWithinNetworkArea rejects points beyond the max distance`() {
+        // A street in Oviedo is ~700 km from every station: not a metro destination.
+        val stops = listOf(torrent, torrentAv, espanya)
+
+        assertThat(
+            NearestStationFinder.isWithinNetworkArea(
+                stops, lat = 43.3619, lon = -5.8494,
+                maxMeters = 30_000.0
+            )
+        ).isFalse()
+
+        // Just past the threshold is rejected too.
+        assertThat(
+            NearestStationFinder.isWithinNetworkArea(
+                stops, lat = torrent.lat + 0.3, lon = torrent.lon,
+                maxMeters = 30_000.0
+            )
+        ).isFalse()
+    }
 }

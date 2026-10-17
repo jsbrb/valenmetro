@@ -41,6 +41,23 @@ object NearestStationFinder {
         .toList()
 
     /**
+     * Sensible-destination bound for address search: a point counts as a
+     * plausible metro destination only when some station lies within
+     * [maxMeters] of it. Pure and JVM-testable — used by the trip planner's
+     * geocoding filter so a same-named street in a distant city (e.g.
+     * "Avenida del Puerto" resolving to Oviedo) is rejected instead of
+     * silently producing nonsense "nearest stations".
+     */
+    fun isWithinNetworkArea(
+        stops: List<Stop>,
+        lat: Double,
+        lon: Double,
+        maxMeters: Double
+    ): Boolean = nearestStops(stops, lat, lon, limit = 1)
+        .firstOrNull()
+        ?.let { it.distanceMeters <= maxMeters } == true
+
+    /**
      * Formats a distance for the station list: whole meters below 1 km,
      * one decimal in kilometers above ("640 m", "2,4 km"). Decimal separator
      * follows the system locale (comma in es/ca).

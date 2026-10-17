@@ -3,6 +3,7 @@ package com.gosplan.valenmetro
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.location.Address
 import android.location.Geocoder
 import android.os.Bundle
 import android.text.Editable
@@ -180,7 +181,11 @@ class TripPlannerActivity : AppCompatActivity() {
     }
 
     /** Station picker dialog with search (simplified version of the board's). */
-    private fun pickStation(isOrigin: Boolean, candidates: List<Stop> = stops) {
+    private fun pickStation(
+        isOrigin: Boolean,
+        candidates: List<Stop> = stops,
+        distanceLabels: Map<Int, String> = emptyMap()
+    ) {
         if (candidates.isEmpty()) return
         val colors = ThemeManager.getColors(this)
 
@@ -209,7 +214,8 @@ class TripPlannerActivity : AppCompatActivity() {
                     text = stop.name.uppercase()
                     setTextColor(colors.primary)
                 }
-                view.findViewById<TextView>(R.id.nearestStationDistance).text = ""
+                view.findViewById<TextView>(R.id.nearestStationDistance).text =
+                    distanceLabels[stop.id].orEmpty()
                 return view
             }
         }
@@ -245,38 +251,113 @@ class TripPlannerActivity : AppCompatActivity() {
         }
     }
 
-    /** Address search: Geocoder → nearest stations → pick one as destination. */
+    /**
+     * Address search with explicit user confirmation — the geocoder's first
+     * match may be a same-named street anywhere in the world ("Avenida del
+     * Puerto" can resolve to Oviedo), so nothing is applied automatically:
+     *
+     * 1. Geocode up to [ADDRESS_MAX_RESULTS] candidates.
+     * 2. Keep only candidates within [ADDRESS_MAX_DISTANCE_METERS] of a
+     *    network station (data-driven bound — [NearestStationFinder.isWithinNetworkArea]).
+     * 3. [confirmAddress] lists every survivor with its full address line and
+     *    locality; the tap is the user's confirmation.
+     * 4. Only then the station picker opens, seeded with the nearest stations
+     *    to the confirmed point and their real distances.
+     */
     private fun searchAddress() {
         val address = addressInput.text.toString().trim()
         if (address.isEmpty()) return
 
         showStatus(getString(R.string.planner_planning))
         lifecycleScope.launch {
-            val candidates = withContext(Dispatchers.IO) {
-                if (!Geocoder.isPresent()) return@withContext emptyList()
+            val points = withContext(Dispatchers.IO) {
+                if (!Geocoder.isPresent()) return@withContext emptyList<Address>()
                 runCatching {
                     @Suppress("DEPRECATION")
-                    Geocoder(this@TripPlannerActivity).getFromLocationName(address, 1)
+                    Geocoder(this@TripPlannerActivity).getFromLocationName(address, ADDRESS_MAX_RESULTS)
                 }.getOrNull().orEmpty()
+            }.filter { it.hasLatitude() && it.hasLongitude() }
+
+            if (points.isEmpty() || stops.isEmpty()) {
+                showStatus(getString(R.string.planner_address_none))
+                return@launch
             }
 
-            if (candidates.isEmpty() || stops.isEmpty()) {
-                showStatus(getString(R.string.planner_address_none))
+            val inArea = points.filter {
+                NearestStationFinder.isWithinNetworkArea(
+                    stops, it.latitude, it.longitude, ADDRESS_MAX_DISTANCE_METERS
+                )
+            }
+            if (inArea.isEmpty()) {
+                showStatus(getString(R.string.planner_address_out_of_area))
                 return@launch
             }
-            val first = candidates.firstOrNull { it.hasLatitude() && it.hasLongitude() }
-            if (first == null) {
-                showStatus(getString(R.string.planner_address_none))
-                return@launch
-            }
+
             hideStatus()
-            pickStation(
-                isOrigin = false,
-                candidates = NearestStationFinder.nearestStops(
-                    stops, first.latitude, first.longitude, limit = 5
-                ).map { it.stop }
-            )
+            confirmAddress(inArea)
         }
+    }
+
+    /**
+     * Disambiguation/confirmation dialog: one row per geocoded candidate,
+     * main line = full address line, subtitle = locality/admin area so the
+     * user can tell the València match from a distant one. Selecting a row
+     * is the confirmation that opens the station picker.
+     */
+    private fun confirmAddress(addresses: List<Address>) {
+        val colors = ThemeManager.getColors(this)
+
+        val listView = ListView(this).apply { divider = null }
+        listView.adapter = object : BaseAdapter() {
+            override fun getCount() = addresses.size
+            override fun getItem(position: Int) = addresses[position]
+            override fun getItemId(position: Int) = position.toLong()
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val view = convertView
+                    ?: layoutInflater.inflate(R.layout.item_nearest_station, parent, false)
+                val address = addresses[position]
+                view.findViewById<TextView>(R.id.nearestStationName).apply {
+                    text = address.getAddressLine(0)?.trim().orEmpty()
+                        .ifEmpty { String.format(java.util.Locale.US, "%.5f, %.5f", address.latitude, address.longitude) }
+                    setTextColor(colors.primary)
+                }
+                view.findViewById<TextView>(R.id.nearestStationDistance).apply {
+                    text = listOfNotNull(
+                        address.locality ?: address.subAdminArea,
+                        address.adminArea?.takeIf { it != address.locality && it != address.subAdminArea }
+                    ).joinToString(", ")
+                    setTextColor(colors.dim)
+                }
+                return view
+            }
+        }
+
+        val dialog = AlertDialog.Builder(this, R.style.StationSelectorDialog)
+            .setTitle(R.string.planner_address_confirm)
+            .setView(listView)
+            .setNegativeButton(R.string.station_selector_cancel, null)
+            .create()
+
+        listView.setOnItemClickListener { _, _, position, _ ->
+            val confirmed = addresses[position]
+            dialog.dismiss()
+            openStationsForAddress(confirmed)
+        }
+        dialog.show()
+    }
+
+    /** Opens the station picker seeded from the confirmed address, with real distances. */
+    private fun openStationsForAddress(address: Address) {
+        val ranked = NearestStationFinder.nearestStops(
+            stops, address.latitude, address.longitude, limit = 5
+        )
+        pickStation(
+            isOrigin = false,
+            candidates = ranked.map { it.stop },
+            distanceLabels = ranked.associate {
+                it.stop.id to NearestStationFinder.formatDistance(it.distanceMeters)
+            }
+        )
     }
 
     // ── Planning ────────────────────────────────────────────────────────
@@ -525,5 +606,14 @@ class TripPlannerActivity : AppCompatActivity() {
         private const val KEY_ORIGIN_NAME = "planner_origin_name"
         private const val KEY_DESTINATION_ID = "planner_destination_id"
         private const val KEY_DESTINATION_NAME = "planner_destination_name"
+
+        /** Geocoder candidates requested before the user confirms one. */
+        private const val ADDRESS_MAX_RESULTS = 5
+
+        /**
+         * Geocoded candidates further than this from every station are
+         * filtered out: they cannot produce a sensible metro route.
+         */
+        private const val ADDRESS_MAX_DISTANCE_METERS = 30_000.0
     }
 }
