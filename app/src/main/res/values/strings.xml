@@ -100,6 +100,12 @@
     <string name="planner_address_none">No se encontró la dirección</string>
     <string name="planner_address_confirm">¿A dónde quieres ir?</string>
     <string name="planner_address_out_of_area">No encontramos esa dirección cerca de la red de Metrovalencia</string>
+    <string name="planner_address_number_title">Indica el número</string>
+    <string name="planner_address_number_msg">%1$s es una calle larga: indica el número para afinar el punto exacto (opcional).</string>
+    <string name="planner_address_number_hint">Nº, p. ej. 210</string>
+    <string name="planner_address_number_continue">Continuar</string>
+    <string name="planner_address_number_skip">Saltar</string>
+    <string name="planner_address_number_invalid">Introduce un número válido</string>
     <string name="planner_leg_direction">→ dirección %1$s</string>
     <string name="planner_minutes">~%1$d min</string>
     <string name="planner_transfer">⇄ Transbordo en %1$s</string>

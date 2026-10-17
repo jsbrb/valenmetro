@@ -252,6 +252,20 @@ class TripPlannerActivity : AppCompatActivity() {
     }
 
     /**
+     * Runs the platform geocoder off the main thread, returning every
+     * candidate that carries coordinates. Empty when the device has no
+     * geocoder backend or the lookup fails — the caller decides the message.
+     */
+    private suspend fun geocode(query: String, maxResults: Int): List<Address> =
+        withContext(Dispatchers.IO) {
+            if (!Geocoder.isPresent()) return@withContext emptyList()
+            runCatching {
+                @Suppress("DEPRECATION")
+                Geocoder(this@TripPlannerActivity).getFromLocationName(query, maxResults)
+            }.getOrNull().orEmpty()
+        }.filter { it.hasLatitude() && it.hasLongitude() }
+
+    /**
      * Address search with explicit user confirmation — the geocoder's first
      * match may be a same-named street anywhere in the world ("Avenida del
      * Puerto" can resolve to Oviedo), so nothing is applied automatically:
@@ -261,8 +275,8 @@ class TripPlannerActivity : AppCompatActivity() {
      *    network station (data-driven bound — [NearestStationFinder.isWithinNetworkArea]).
      * 3. [confirmAddress] lists every survivor with its full address line and
      *    locality; the tap is the user's confirmation.
-     * 4. Only then the station picker opens, seeded with the nearest stations
-     *    to the confirmed point and their real distances.
+     * 4. Street-level matches (no number) offer an optional number prompt
+     *    ([maybeRefineWithNumber]) before the station picker opens.
      */
     private fun searchAddress() {
         val address = addressInput.text.toString().trim()
@@ -270,13 +284,7 @@ class TripPlannerActivity : AppCompatActivity() {
 
         showStatus(getString(R.string.planner_planning))
         lifecycleScope.launch {
-            val points = withContext(Dispatchers.IO) {
-                if (!Geocoder.isPresent()) return@withContext emptyList<Address>()
-                runCatching {
-                    @Suppress("DEPRECATION")
-                    Geocoder(this@TripPlannerActivity).getFromLocationName(address, ADDRESS_MAX_RESULTS)
-                }.getOrNull().orEmpty()
-            }.filter { it.hasLatitude() && it.hasLongitude() }
+            val points = geocode(address, ADDRESS_MAX_RESULTS)
 
             if (points.isEmpty() || stops.isEmpty()) {
                 showStatus(getString(R.string.planner_address_none))
@@ -314,14 +322,14 @@ class TripPlannerActivity : AppCompatActivity() {
             override fun getItemId(position: Int) = position.toLong()
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
                 val view = convertView
-                    ?: layoutInflater.inflate(R.layout.item_nearest_station, parent, false)
+                    ?: layoutInflater.inflate(R.layout.item_address_confirm, parent, false)
                 val address = addresses[position]
-                view.findViewById<TextView>(R.id.nearestStationName).apply {
+                view.findViewById<TextView>(R.id.addressLine).apply {
                     text = address.getAddressLine(0)?.trim().orEmpty()
                         .ifEmpty { String.format(java.util.Locale.US, "%.5f, %.5f", address.latitude, address.longitude) }
                     setTextColor(colors.primary)
                 }
-                view.findViewById<TextView>(R.id.nearestStationDistance).apply {
+                view.findViewById<TextView>(R.id.addressLocality).apply {
                     text = listOfNotNull(
                         address.locality ?: address.subAdminArea,
                         address.adminArea?.takeIf { it != address.locality && it != address.subAdminArea }
@@ -341,7 +349,7 @@ class TripPlannerActivity : AppCompatActivity() {
         listView.setOnItemClickListener { _, _, position, _ ->
             val confirmed = addresses[position]
             dialog.dismiss()
-            openStationsForAddress(confirmed)
+            maybeRefineWithNumber(confirmed)
         }
         dialog.show()
     }
@@ -358,6 +366,83 @@ class TripPlannerActivity : AppCompatActivity() {
                 it.stop.id to NearestStationFinder.formatDistance(it.distanceMeters)
             }
         )
+    }
+
+    /**
+     * Street-level matches ("Av. del Port" with no number) geocode to the
+     * middle of a possibly very long street. When the confirmed line carries
+     * no digits, offer an optional street-number prompt to pin the exact
+     * point; lines that already include one (the user typed it) go straight
+     * to the station picker.
+     */
+    private fun maybeRefineWithNumber(address: Address) {
+        val line = address.getAddressLine(0).orEmpty()
+        if (line.any { it.isDigit() }) {
+            openStationsForAddress(address)
+            return
+        }
+
+        val colors = ThemeManager.getColors(this)
+        val street = address.thoroughfare
+            ?: line.substringBefore(",").trim().ifEmpty { line }
+
+        val input = EditText(this, null, 0, R.style.StationSearchEditText).apply {
+            hint = getString(R.string.planner_address_number_hint)
+            setTextColor(Color.BLACK)
+            setHintTextColor(colors.dim)
+        }
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24, 16, 24, 0)
+        }
+        container.addView(input)
+
+        val dialog = AlertDialog.Builder(this, R.style.StationSelectorDialog)
+            .setTitle(R.string.planner_address_number_title)
+            .setMessage(getString(R.string.planner_address_number_msg, street))
+            .setView(container)
+            .setPositiveButton(R.string.planner_address_number_continue, null)
+            .setNegativeButton(R.string.planner_address_number_skip) { d, _ ->
+                d.dismiss()
+                openStationsForAddress(address)
+            }
+            .create()
+
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val number = input.text.toString().trim()
+                if (number.isEmpty() || number.none { it.isDigit() }) {
+                    input.error = getString(R.string.planner_address_number_invalid)
+                    return@setOnClickListener
+                }
+                dialog.dismiss()
+                refineWithNumber(address, street, number)
+            }
+        }
+        dialog.show()
+    }
+
+    /**
+     * Geocodes the confirmed street plus the entered number and opens the
+     * picker from the precise point. Any failure falls back to the original
+     * street-level point — the ranked station list stays useful either way.
+     */
+    private fun refineWithNumber(address: Address, street: String, number: String) {
+        showStatus(getString(R.string.planner_planning))
+        lifecycleScope.launch {
+            val area = listOfNotNull(
+                address.locality ?: address.adminArea,
+                address.countryName
+            ).joinToString(", ").ifEmpty { address.getAddressLine(0).orEmpty() }
+            val refined = geocode("$street $number, $area", 1).firstOrNull()
+                ?: address.takeIf { it.hasLatitude() && it.hasLongitude() }
+            hideStatus()
+            if (refined != null) {
+                openStationsForAddress(refined)
+            } else {
+                showStatus(getString(R.string.planner_address_none))
+            }
+        }
     }
 
     // ── Planning ────────────────────────────────────────────────────────

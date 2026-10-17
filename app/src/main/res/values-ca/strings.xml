@@ -100,6 +100,12 @@
     <string name="planner_address_none">No s\'ha trobat l\'adreça</string>
     <string name="planner_address_confirm">On vols anar?</string>
     <string name="planner_address_out_of_area">No hem trobat aquesta adreça a prop de la xarxa de Metrovalencia</string>
+    <string name="planner_address_number_title">Indica el número</string>
+    <string name="planner_address_number_msg">%1$s és un carrer llarg: indica el número per afinar el punt exacte (opcional).</string>
+    <string name="planner_address_number_hint">Núm., p. ex. 210</string>
+    <string name="planner_address_number_continue">Continuar</string>
+    <string name="planner_address_number_skip">Ometre</string>
+    <string name="planner_address_number_invalid">Introdueix un número vàlid</string>
     <string name="planner_leg_direction">→ direcció %1$s</string>
     <string name="planner_minutes">~%1$d min</string>
     <string name="planner_transfer">⇄ Transbordament a %1$s</string>
