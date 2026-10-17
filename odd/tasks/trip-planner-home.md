@@ -109,6 +109,21 @@ Pendiente (aceptado): unicidad de short_name como identidad de línea documentad
 - FOLLOW-UP de producto/datos pendiente: distinguir "sin datos de calendario para hoy"
   de "servicio finalizado" y/o regenerar el feed GTFS con calendario completo.
 
+## Corrección UX: confirmación de dirección en el planner (2026-10-03, dcb95ac)
+- Reporte del usuario: el destino por dirección resolvía el PRIMER match del
+  Geocoder (maxResults=1) sin mostrarlo — "Avenida del Puerto" podía caer en
+  Oviedo y el planner sugería "estaciones más cercanas" a Oviedo sin avisar.
+- Fix: geocode x5 → filtro por distancia a la red
+  (NearestStationFinder.isWithinNetworkArea, ≤30 km, data-driven sobre stops.txt —
+  Catarroja pasa, Madrid no) → diálogo de confirmación con dirección completa +
+  localidad (¿A dónde quieres ir?) → solo tras el tap se abre el selector de
+  estaciones, ahora con distancias reales (antes vacío).
+- Verificado en emulador: diálogo visible con "Av. del Port, València, Valencia,
+  España" / "València, Comunidad Valenciana". Suite verde (3 tests nuevos del
+  filtro: dentro / fuera / umbral).
+- Nota verificada: Catarroja NO tiene estación en el feed GTFS (la rama sur de L1
+  termina en Castelló de la Ribera) — el ejemplo del usuario era exacto.
+
 ## Registro de rutas por tarea
 | Tarea | Ruta | Evidencia del trigger |
 |-------|------|----------------------|
