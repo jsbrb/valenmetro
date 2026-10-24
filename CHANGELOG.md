@@ -2,10 +2,13 @@
 
 ## [Sin publicar]
 
+## [2.6.0] - 2026-10-24 (versionCode 18)
+
 ### Added
-- Nueva pantalla de inicio con tres opciones: Estación cercana, Tablón y Planifica tu viaje
+- Nueva pantalla de inicio con cuatro opciones: Tablón, Estación cercana, Planifica tu viaje y Ver líneas
 - Estación cercana: ordena las estaciones por distancia en línea recta desde tu ubicación (etiquetada como tal) y abre la ruta a pie en Google Maps al tocar una estación. Sin permiso de ubicación ofrece acceso directo al tablón
-- Planifica tu viaje: origen autodetectado por geolocalización (con selección manual), destino por estación o por dirección (geocodificación → estaciones más cercanas a esa dirección), y cálculo de la ruta más rápida por la red de metro con Dijkstra sobre los datos GTFS
+- Planifica tu viaje: origen autodetectado por geolocalización (con selección manual), destino por estación o por dirección (geocodificación con confirmación del usuario y filtrado al área de la red, con número de portal opcional para calles largas), y cálculo de la ruta más rápida por la red de metro con Dijkstra sobre los datos GTFS
+- Ver líneas: las 10 líneas de la red con sus colores oficiales y, para cada destino, el recorrido completo parada a parada en orden real (las líneas con ramales muestran cada destino por separado)
 - Rutas visuales por tramos: badge con el color oficial de cada línea, dirección del tren, estaciones de subida/bajada, transbordos y tiempo total estimado
 - Tablón filtrado por viaje: desde cada tramo, "VER TRENES" abre el tablón mostrando solo los trenes de esa línea y dirección (banner "🚇 línea → destino", tocar para quitar el filtro). La comparación ignora acentos y mayúsculas ("Bétera" = "Betera") porque GTFS y la API en tiempo real escriben las estaciones distinto
 - El menú de inicio muestra la versión de la app en pequeño bajo el título VALENMETRO
@@ -22,7 +25,8 @@
 - `LocationProvider`: ubicación one-shot framework-only (sin dependencia de play-services), presupuesto de timeout partido por intento (red primero, GPS de respaldo) y degradación graceful en todos los fallos
 - Motor de rutas `MetroGraph` + `RoutePlanner`: grafo de paradas con aristas por línea (segundos mínimos por segmento, headsigns válidos acumulados), Dijkstra sobre estados (estación, línea) con penalización de trasbordo, y colapso a tramos. `droppedTripCount` expone feeds incompletos
 - `TripFilter` en `MainViewModel` con ventana de fetch ampliada (30 trenes) mientras filtra; el filtro aplica tanto a datos en tiempo real como programados
-- Tests: motor de rutas (8 sintéticos + 4 con GTFS real), finder/URL builder de estaciones, normalización de nombres, filtro de viaje en el ViewModel, y wiring de Home/planner con Robolectric
+- Tests: motor de rutas (8 sintéticos + 4 con GTFS real), finder/URL builder de estaciones, normalización de nombres, filtro de viaje en el ViewModel, catálogo de líneas con el feed real, y wiring de Home/planner/líneas con Robolectric
+- Coordenadas de 12 estaciones corregidas contra OpenStreetMap (Torrent entre ellas, ~160 m desplazada en el feed oficial); la auditoría queda documentada para la próxima regeneración del feed
 - Política de privacidad actualizada: uso de ubicación en el dispositivo y consultas a MetroAPI documentados
 
 ## [2.5.2] - 2026-09-28 (versionCode 17)
