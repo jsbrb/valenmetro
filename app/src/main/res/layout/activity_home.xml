@@ -50,6 +50,22 @@
             android:layout_marginTop="16dp"
             android:orientation="vertical">
 
+            <!-- Option: departure board (primary use case, listed first) -->
+            <TextView
+                android:id="@+id/optionBoard"
+                style="@style/LedText.HomeOption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/home_option_board" />
+
+            <TextView
+                android:id="@+id/optionBoardDesc"
+                style="@style/LedText.HomeOptionDesc"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/home_option_board_desc"
+                android:layout_marginBottom="20dp" />
+
             <!-- Option: nearest station -->
             <TextView
                 android:id="@+id/optionNearest"
@@ -64,22 +80,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/home_option_nearest_desc"
-                android:layout_marginBottom="20dp" />
-
-            <!-- Option: departure board (current app) -->
-            <TextView
-                android:id="@+id/optionBoard"
-                style="@style/LedText.HomeOption"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/home_option_board" />
-
-            <TextView
-                android:id="@+id/optionBoardDesc"
-                style="@style/LedText.HomeOptionDesc"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/home_option_board_desc"
                 android:layout_marginBottom="20dp" />
 
             <!-- Option: trip planner -->
