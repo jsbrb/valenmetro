@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="14dp">
+
+    <!-- Confirmed address: street line on top, locality below. Vertical on
+         purpose — the horizontal station row squeezed the street against the
+         left edge (user feedback). -->
+    <TextView
+        android:id="@+id/addressLine"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/amber"
+        android:textSize="17sp"
+        android:fontFamily="monospace" />
+
+    <TextView
+        android:id="@+id/addressLocality"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:textColor="@color/amber_dim"
+        android:textSize="14sp"
+        android:fontFamily="monospace" />
+
+</LinearLayout>

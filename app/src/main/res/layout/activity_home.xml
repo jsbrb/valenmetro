@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/background"
+    android:padding="24dp">
+
+    <!-- Title -->
+    <TextView
+        android:id="@+id/homeTitle"
+        style="@style/LedText.Title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/home_title"
+        android:textSize="36sp"
+        android:gravity="center"
+        android:layout_marginTop="16dp"
+        android:layout_marginBottom="4dp" />
+
+    <!-- App version (populated from BuildConfig in HomeActivity) -->
+    <TextView
+        android:id="@+id/homeVersion"
+        style="@style/LedText.Timestamp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textSize="12sp"
+        android:gravity="center"
+        android:layout_marginBottom="4dp" />
+
+    <!-- Decorative separator -->
+    <View
+        android:id="@+id/homeSeparator"
+        android:layout_width="match_parent"
+        android:layout_height="2dp"
+        android:background="@color/amber"
+        android:alpha="0.6"
+        android:layout_marginBottom="8dp" />
+
+    <!-- Options area: top-aligned below the title (feedback: not centered) -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal|top"
+            android:layout_marginTop="16dp"
+            android:orientation="vertical">
+
+            <!-- Option: departure board (primary use case, listed first) -->
+            <TextView
+                android:id="@+id/optionBoard"
+                style="@style/LedText.HomeOption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/home_option_board" />
+
+            <TextView
+                android:id="@+id/optionBoardDesc"
+                style="@style/LedText.HomeOptionDesc"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/home_option_board_desc"
+                android:layout_marginBottom="20dp" />
+
+            <!-- Option: nearest station -->
+            <TextView
+                android:id="@+id/optionNearest"
+                style="@style/LedText.HomeOption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/home_option_nearest" />
+
+            <TextView
+                android:id="@+id/optionNearestDesc"
+                style="@style/LedText.HomeOptionDesc"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/home_option_nearest_desc"
+                android:layout_marginBottom="20dp" />
+
+            <!-- Option: trip planner -->
+            <TextView
+                android:id="@+id/optionPlanner"
+                style="@style/LedText.HomeOption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/home_option_planner" />
+
+            <TextView
+                android:id="@+id/optionPlannerDesc"
+                style="@style/LedText.HomeOptionDesc"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/home_option_planner_desc" />
+
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- Bottom row: info + settings quick access (kept in place per feedback) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center">
+
+        <LinearLayout
+            android:id="@+id/homeInfoButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:paddingStart="32dp"
+            android:paddingEnd="32dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true">
+            <ImageView
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:src="@drawable/ic_info"
+                android:contentDescription="@string/info_label"
+                android:scaleType="fitCenter" />
+            <TextView
+                android:id="@+id/homeInfoLabel"
+                style="@style/LedText.Timestamp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/info_label"
+                android:textSize="14sp"
+                android:layout_marginTop="4dp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/homeSettingsButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:paddingStart="32dp"
+            android:paddingEnd="32dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true">
+            <ImageView
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:src="@drawable/ic_settings"
+                android:contentDescription="@string/settings_button"
+                android:scaleType="fitCenter" />
+            <TextView
+                android:id="@+id/homeSettingsLabel"
+                style="@style/LedText.Timestamp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_button"
+                android:textSize="14sp"
+                android:layout_marginTop="4dp" />
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <!-- Thin separator -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/divider_amber"
+        android:layout_marginBottom="4dp" />
+
+    <!-- Personal message (same footer as the departure board had) -->
+    <TextView
+        android:id="@+id/homePersonalMessage"
+        style="@style/LedText.PersonalMessage"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="@string/personal_message"
+        android:layout_marginTop="4dp" />
+
+    <!-- Exit button: the app is exited from the home root -->
+    <TextView
+        android:id="@+id/homeExitButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/exit_button"
+        android:gravity="center"
+        android:minHeight="48dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="12dp"
+        android:fontFamily="monospace"
+        android:textColor="@color/black"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:letterSpacing="0.15"
+        android:background="@color/amber"
+        android:clickable="true"
+        android:focusable="true"
+        android:layout_marginTop="8dp" />
+
+</LinearLayout>

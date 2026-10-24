@@ -12,6 +12,7 @@
     <string name="station_closed">Estació tancada</string>
     <string name="network_error">Error de connexió</string>
     <string name="stale_data">Horaris desactualitzats</string>
+    <string name="calendar_gap">Horaris no disponibles per a hui</string>
     <string name="retry">Reintentar</string>
     <string name="last_update_prefix">Actualitzat:</string>
     <string name="arriving">>>></string>
@@ -27,7 +28,9 @@
     <string name="info_developer">Desenvolupat per: TheNorthCode</string>
     <string name="info_personal_message">www.TheNorthCode.es</string>
     <string name="info_back_button">TORNAR</string>
+    <string name="menu_button">MENÚ</string>
     <string name="info_button">ℹ</string>
+    <string name="info_label">Informació</string>
 
     <!-- Station selector search -->
     <string name="search_station_hint">Cercar estació…</string>
@@ -58,6 +61,60 @@
     <!-- Provenance indicator (data source badge) -->
     <string name="provenance_live">● EN VIU</string>
     <string name="provenance_scheduled">● PROGRAMAT</string>
+
+    <!-- Home screen -->
+    <string name="home_title">VALENMETRO</string>
+    <string name="home_option_nearest">ESTACIÓ PRÒXIMA</string>
+    <string name="home_option_nearest_desc">L\'estació de metro més propera a tu</string>
+    <string name="home_option_board">TAULELL</string>
+    <string name="home_option_board_desc">Propers trens a la teua estació</string>
+    <string name="home_option_planner">PLANIFICA EL TEU VIATGE</string>
+    <string name="home_option_planner_desc">Ruta i línies fins al teu destí</string>
+    <string name="home_coming_soon">PROPERAMENT</string>
+
+    <!-- Nearest station screen -->
+    <string name="nearest_title">ESTACIÓ PRÒXIMA</string>
+    <string name="nearest_locating">Cercant la teua ubicació…</string>
+    <string name="nearest_denied">Permís d\'ubicació denegat.\n\nActiva\'l des d\'Ajustos del sistema quan vulgues, o tria la teua estació directament al taulell.</string>
+    <string name="nearest_unavailable">No s\'ha pogut obtindre la teua ubicació.</string>
+    <string name="nearest_retry">REINTENTAR</string>
+    <string name="nearest_open_board">OBRIR TAULELL</string>
+    <string name="nearest_footnote">Distàncies en línia recta</string>
+
+    <!-- Trip planner screen -->
+    <string name="planner_title">PLANIFICA EL TEU VIATGE</string>
+    <string name="planner_origin">ORIGEN</string>
+    <string name="planner_origin_none">Toca per triar estació</string>
+    <string name="planner_destination">DESTÍ</string>
+    <string name="planner_destination_none">Estació o adreça</string>
+    <string name="planner_mode_station">Triar estació</string>
+    <string name="planner_mode_address">Cercar per adreça</string>
+    <string name="planner_address_hint">Carrer, número, ciutat…</string>
+    <string name="planner_address_search">CERCAR</string>
+    <string name="planner_plan">CALCULAR RUTA</string>
+    <string name="planner_planning">Calculant ruta…</string>
+    <string name="planner_missing_selection">Tria origen i destí</string>
+    <string name="planner_same_station">L\'origen i el destí són la mateixa estació</string>
+    <string name="planner_no_route">No hi ha ruta disponible entre estes estacions</string>
+    <string name="planner_error">No s\'ha pogut calcular la ruta</string>
+    <string name="planner_address_none">No s\'ha trobat l\'adreça</string>
+    <string name="planner_address_confirm">On vols anar?</string>
+    <string name="planner_address_out_of_area">No hem trobat aquesta adreça a prop de la xarxa de Metrovalencia</string>
+    <string name="planner_address_number_title">Indica el número</string>
+    <string name="planner_address_number_msg">%1$s és un carrer llarg: indica el número per afinar el punt exacte (opcional).</string>
+    <string name="planner_address_number_hint">Núm., p. ex. 210</string>
+    <string name="planner_address_number_continue">Continuar</string>
+    <string name="planner_address_number_skip">Ometre</string>
+    <string name="planner_address_number_invalid">Introdueix un número vàlid</string>
+    <string name="planner_leg_direction">→ direcció %1$s</string>
+    <string name="planner_minutes">~%1$d min</string>
+    <string name="planner_transfer">⇄ Transbordament a %1$s</string>
+    <string name="planner_total">~%1$d min · %2$d transbordaments</string>
+    <string name="planner_total_no_transfers">~%1$d min · directe</string>
+    <string name="planner_view_trains">VEURE\nTRENS</string>
+
+    <!-- Trip filter banner (filtered departure board) -->
+    <string name="trip_filter_banner">🚇 %1$s → %2$s ✕</string>
 
     <!-- Incidencias (service disruptions) -->
     <string name="incidencias_global_prefix">⚠ AVÍS</string>

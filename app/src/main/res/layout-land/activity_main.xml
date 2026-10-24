@@ -100,6 +100,23 @@
 
     </LinearLayout>
 
+    <!-- Trip filter banner (planner handoff; tap to remove the filter) -->
+    <TextView
+        android:id="@+id/tripFilterBanner"
+        style="@style/LedText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        android:gravity="center"
+        android:padding="6dp"
+        android:layout_marginBottom="4dp"
+        android:textColor="@color/black"
+        android:background="@color/amber"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone" />
+
     <!-- Per-stop incidencias (hidden when no relevant incidents) -->
     <LinearLayout
         android:id="@+id/stopIncidencia"
@@ -260,7 +277,7 @@
         android:gravity="center"
         android:text="" />
 
-    <!-- Personal message -->
+    <!-- Personal footer with subtle blink (restored from pre-home releases) -->
     <TextView
         android:id="@+id/personalMessage"
         style="@style/LedText.PersonalMessage"
@@ -268,26 +285,52 @@
         android:layout_height="wrap_content"
         android:gravity="center"
         android:text="@string/personal_message"
-        android:layout_marginTop="2dp" />
+        android:layout_marginTop="4dp" />
 
-    <!-- Exit button -->
-    <TextView
-        android:id="@+id/exitButton"
+    <!-- Bottom actions: menu + exit (the board is the launcher screen) -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/exit_button"
-        android:gravity="center"
-        android:minHeight="40dp"
-        android:paddingTop="8dp"
-        android:paddingBottom="8dp"
-        android:fontFamily="monospace"
-        android:textColor="@color/black"
-        android:textSize="16sp"
-        android:textStyle="bold"
-        android:letterSpacing="0.15"
-        android:background="@color/amber"
-        android:clickable="true"
-        android:focusable="true"
-        android:layout_marginTop="4dp" />
+        android:orientation="horizontal"
+        android:layout_marginTop="8dp">
+        <TextView
+            android:id="@+id/menuButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginEnd="4dp"
+            android:text="@string/menu_button"
+            android:gravity="center"
+            android:minHeight="48dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp"
+            android:fontFamily="monospace"
+            android:textColor="@color/black"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:letterSpacing="0.15"
+            android:background="@color/amber"
+            android:clickable="true"
+            android:focusable="true" />
+        <TextView
+            android:id="@+id/exitButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="4dp"
+            android:text="@string/exit_button"
+            android:gravity="center"
+            android:minHeight="48dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp"
+            android:fontFamily="monospace"
+            android:textColor="@color/black"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:letterSpacing="0.15"
+            android:background="@color/amber"
+            android:clickable="true"
+            android:focusable="true" />
+    </LinearLayout>
 
 </LinearLayout>

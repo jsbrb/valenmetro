@@ -73,6 +73,15 @@ class MainActivity : AppCompatActivity() {
 
         /** Collapsed line count for incidencia texts; tap expands to full text. */
         private const val INCIDENCIA_COLLAPSED_LINES = 5
+
+        /**
+         * Trip-filter extras contract (T5): the planner passes the boarding
+         * leg's line and the set of headsigns that serve it so the board can
+         * show only relevant trains. Constants live here because MainActivity
+         * is the consumer.
+         */
+        const val EXTRA_TRIP_FILTER_LINE = "extra_trip_filter_line"
+        const val EXTRA_TRIP_FILTER_HEADSIGNS = "extra_trip_filter_headsigns"
     }
 
     private val viewModel: MainViewModel by viewModels {
@@ -119,6 +128,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var loadingSpinner: ProgressBar
     private lateinit var lastUpdate: TextView
     private lateinit var personalMessage: TextView
+    private lateinit var menuButton: TextView
     private lateinit var exitButton: TextView
     private lateinit var infoButton: ImageButton
     private lateinit var settingsButton: ImageButton
@@ -131,6 +141,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var provenanceIndicator: TextView
     private lateinit var incidenciasBanner: LinearLayout
     private lateinit var stopIncidencia: LinearLayout
+
+    // Trip filter banner (planner handoff)
+    private lateinit var tripFilterBanner: TextView
 
     override fun attachBaseContext(newBase: android.content.Context) {
         // Apply the user-selected app language before any resource is read.
@@ -171,6 +184,7 @@ class MainActivity : AppCompatActivity() {
         loadingSpinner = findViewById(R.id.loadingSpinner)
         lastUpdate = findViewById(R.id.lastUpdate)
         personalMessage = findViewById(R.id.personalMessage)
+        menuButton = findViewById(R.id.menuButton)
         exitButton = findViewById(R.id.exitButton)
         infoButton = findViewById(R.id.infoButton)
         settingsButton = findViewById(R.id.settingsButton)
@@ -214,7 +228,13 @@ class MainActivity : AppCompatActivity() {
         // Station selector: tapping the station name opens a dropdown
         findViewById<LinearLayout>(R.id.stationNameContainer).setOnClickListener { showStationSelector() }
 
-        // Exit button: close the app completely
+        // Trip filter (planner handoff): banner + filtered board
+        tripFilterBanner = findViewById(R.id.tripFilterBanner)
+        setupTripFilter(intent)
+
+        // Menu button: open the home menu (Main is singleTask root, so no duplicate stacks)
+        menuButton.setOnClickListener { startActivity(Intent(this, HomeActivity::class.java)) }
+        // Exit button: close the app
         exitButton.setOnClickListener { finishAffinity() }
 
         // Info button: open info screen
@@ -240,8 +260,7 @@ class MainActivity : AppCompatActivity() {
             1f
         )
         if (animationScale > 0f) {
-            val blinkAnim = AnimationUtils.loadAnimation(this, R.anim.blink)
-            personalMessage.startAnimation(blinkAnim)
+            personalMessage.startAnimation(AnimationUtils.loadAnimation(this, R.anim.blink))
         }
 
         // Observe ViewModel state and kick off the initial GTFS load
@@ -374,8 +393,8 @@ class MainActivity : AppCompatActivity() {
         loadingSpinner.indeterminateTintList = ColorStateList.valueOf(colors.primary)
         findViewById<TextView>(R.id.stationCaret).setTextColor(colors.dim)
         statusMessage.setTextColor(colors.primary)
-        personalMessage.setTextColor(colors.dim)
         lastUpdate.setTextColor(colors.dim)
+        personalMessage.setTextColor(colors.dim)
 
         // Separator colors
         topSeparator.setBackgroundColor(colors.primary)
@@ -391,9 +410,15 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // Exit button: black text on theme-colored background
+        // Menu/exit buttons: black text on theme-colored background
+        menuButton.setTextColor(Color.BLACK)
+        menuButton.setBackgroundColor(colors.buttonBg)
         exitButton.setTextColor(Color.BLACK)
         exitButton.setBackgroundColor(colors.buttonBg)
+
+        // Trip filter banner: same button treatment (visible only while filtering)
+        tripFilterBanner.setTextColor(Color.BLACK)
+        tripFilterBanner.setBackgroundColor(colors.buttonBg)
 
         // Button icons: no tint — PNGs render with original colors
 
@@ -421,6 +446,42 @@ class MainActivity : AppCompatActivity() {
     private sealed class SelectorItem {
         data class Header(val title: String) : SelectorItem()
         data class Station(val stop: Stop) : SelectorItem()
+    }
+
+    /**
+     * Applies (or clears) the trip filter from the planner handoff extras.
+     *
+     * Called from onCreate and [onNewIntent] — MainActivity is singleTask,
+     * so a "VER TRENES" tap while the board is already open delivers a new
+     * intent instead of a recreation. Opening the board WITHOUT extras
+     * (e.g. from Home) resets any active filter: a plain open means "show
+     * me everything".
+     */
+    private fun setupTripFilter(intent: Intent?) {
+        val line = intent?.getStringExtra(EXTRA_TRIP_FILTER_LINE)
+        val headsigns = intent?.getStringArrayListExtra(EXTRA_TRIP_FILTER_HEADSIGNS).orEmpty()
+
+        if (line == null || headsigns.isEmpty()) {
+            if (viewModel.tripFilter != null) {
+                viewModel.clearTripFilter()
+            }
+            tripFilterBanner.visibility = View.GONE
+            return
+        }
+
+        viewModel.setTripFilter(line, headsigns)
+        tripFilterBanner.text = getString(R.string.trip_filter_banner, line, headsigns.first())
+        tripFilterBanner.visibility = View.VISIBLE
+        tripFilterBanner.setOnClickListener {
+            viewModel.clearTripFilter()
+            tripFilterBanner.visibility = View.GONE
+        }
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        setupTripFilter(intent)
     }
 
     private fun showStationSelector() {
@@ -738,6 +799,7 @@ class MainActivity : AppCompatActivity() {
                     ErrorReason.STATION_CLOSED -> getString(R.string.station_closed)
                     ErrorReason.NETWORK_ERROR -> getString(R.string.network_error)
                     ErrorReason.STALE_DATA -> getString(R.string.stale_data)
+                    ErrorReason.CALENDAR_GAP -> getString(R.string.calendar_gap)
                     ErrorReason.UNKNOWN -> getString(R.string.no_trains)
                 }
                 stopCountdown()
