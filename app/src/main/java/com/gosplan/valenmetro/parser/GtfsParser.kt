@@ -153,6 +153,39 @@ object GtfsParser {
     }
 
     /**
+     * Builds an index of all stop_times grouped by tripId, each list sorted
+     * by stop sequence — i.e., the ordered stop chain of every trip.
+     *
+     * Used by the line-view feature to reconstruct each line's physical
+     * route per direction. Loads the full file (~262K StopTimes), same
+     * memory scale as [parseStopTimesIndex].
+     */
+    fun parseStopTimesByTrip(context: Context): Map<String, List<StopTime>> {
+        val result = mutableMapOf<String, MutableList<StopTime>>()
+
+        context.assets.open("$GTFS_PATH/stop_times.txt").bufferedReader().use { reader ->
+            // Skip header
+            reader.readLine()
+            reader.lineSequence().forEach { line ->
+                val cols = line.split(",")
+                if (cols.size >= 6) {
+                    val tripId = cols[0].trim()
+                    val stopId = cols[3].trim().toIntOrNull() ?: return@forEach
+                    val stopTime = StopTime(
+                        tripId = tripId,
+                        arrivalSeconds = parseGtfsTimeToSeconds(cols[1].trim()),
+                        departureSeconds = parseGtfsTimeToSeconds(cols[2].trim()),
+                        stopId = stopId,
+                        stopSequence = cols[4].trim().toIntOrNull() ?: 0
+                    )
+                    result.getOrPut(tripId) { mutableListOf() }.add(stopTime)
+                }
+            }
+        }
+        return result.mapValues { (_, list) -> list.sortedBy { it.stopSequence } }
+    }
+
+    /**
      * Parses stops.txt and returns all stops sorted alphabetically by name.
      *
      * Also reads stop_lat (column 3) and stop_lon (column 4) as decimal
