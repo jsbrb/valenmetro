@@ -49,8 +49,21 @@ stop_times.txt (orden por trip).
       parciales ensuciaban destinos → filtro de terminales "ningún viaje pasa
       por ella" con definición estricta de interior; Bétera/Castelló extremos de
       L1 verificados contra long_names del feed)
-- [ ] T2: LinesActivity + item_line + 4ª opción menú + manifest + strings — commit: —
-- [ ] T3: LineDetailActivity (chips destino + cadena de paradas) + strings — commit: —
+- [x] T2: LinesActivity + item_line + 4ª opción menú + manifest + strings —
+      commit: 1ba6caf (verificado en emulador: L1 "Bétera · Castelló · Torrent
+      Avinguda", L2 "Llíria · Torrent Avinguda", L3 "Aeroport · Rafelbunyol",
+      L5 "Aeroport · Marítim · Machado"; menú scrollable para 4 opciones)
+- [x] T3: LineDetailActivity (chips destino + cadena de paradas) — commit:
+      9639d0a (verificado: chips AEROPORT/MARÍTIM/MACHADO; tocar MACHADO gira
+      la cadena al ramal Aeroport→Roses→Manises→...; terminales con rail medio
+      y dot grande)
+
+## Review (RDD)
+- assess pendiente del cierre (slice develop 6dbc895..HEAD, 3 commits ~920
+  líneas). Protocolo establecido si el transporte vuelve a fallar (#4873).
+
+## Próximo paso
+Cierre: assess RDD + decisión de review; push/release según el usuario.
 
 ## Criterios de aceptación
 - El menú muestra 4 opciones; VER LÍNEAS abre la lista de 10 líneas.
