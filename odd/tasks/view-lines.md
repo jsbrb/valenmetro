@@ -59,8 +59,9 @@ stop_times.txt (orden por trip).
       y dot grande)
 
 ## Review (RDD)
-- assess pendiente del cierre (slice develop 6dbc895..HEAD, 3 commits ~920
-  líneas). Protocolo establecido si el transporte vuelve a fallar (#4873).
+- assess al cierre (base develop 6dbc895): risk=medium, review_due=false,
+  under_budget (14 archivos, 937 líneas) — el slice queda pendiente hasta que un
+  commit futuro alcance el presupuesto; sin ceremony ahora.
 
 ## Próximo paso
 Cierre: assess RDD + decisión de review; push/release según el usuario.
