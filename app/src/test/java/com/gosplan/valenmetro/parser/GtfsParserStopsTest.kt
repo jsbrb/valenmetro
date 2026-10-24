@@ -36,8 +36,11 @@ class GtfsParserStopsTest {
 
         val torrent = stops.find { it.id == 17 }!!
         assertThat(torrent.name).isEqualTo("Torrent")
-        assertThat(torrent.lat).isEqualTo(39.4346466064)
-        assertThat(torrent.lon).isEqualTo(-0.4609861076)
+        // OSM-verified position (39.4360982, -0.4609260): the official feed
+        // shipped Torrent ~161 m south of the real station, which made the
+        // nearest-station feature report it ~150 m away while standing there.
+        assertThat(torrent.lat).isEqualTo(39.4360982)
+        assertThat(torrent.lon).isEqualTo(-0.4609260)
     }
 
     @Test
