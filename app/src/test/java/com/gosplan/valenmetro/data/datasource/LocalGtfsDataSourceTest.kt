@@ -60,10 +60,10 @@ class LocalGtfsDataSourceTest {
     // ─── getStops: deterministic ─────────────────────────────────────────
 
     @Test
-    fun `getStops returns all 143 stops from GTFS`() = runTest {
+    fun `getStops returns all 144 stops from GTFS`() = runTest {
         val stops = dataSource.getStops()
 
-        assertThat(stops).hasSize(143)
+        assertThat(stops).hasSize(144)
     }
 
     @Test
@@ -96,9 +96,9 @@ class LocalGtfsDataSourceTest {
     // ─── getNextTrains: error cases (deterministic) ──────────────────────
 
     // Note: STALE_DATA detection (GTFS expired) is implemented in LocalGtfsDataSource.getNextTrains
-    // but not tested here because the test assets contain valid data until 2026-12-26.
+    // but not tested here because the refreshed test assets contain valid data until 2026-12-27.
     // STALE_DATA will be triggered automatically when today > max(calendar_dates.date).
-    // Manual verification: after 2026-12-26, the app should show "Horarios desactualizados".
+    // Manual verification: after 2026-12-27, the app should show "Horarios desactualizados".
 
     @Test
     fun `getNextTrains returns Error before loadData`() = runTest {
@@ -115,22 +115,43 @@ class LocalGtfsDataSourceTest {
     @Test
     fun `getNextTrains returns Error for unknown stop id`() = runTest {
         // Stop 99999 does not exist in stops.txt — no stop_times will match.
-        // The result is Error regardless of time of day.
+        // The result is Error on any date; the REASON depends on the feed's
+        // calendar (see [expectedWhenNoTrains]).
         val result = dataSource.getNextTrains(stopId = 99999, limit = 10)
 
         assertThat(result).isInstanceOf(TrainResult.Error::class.java)
-        assertThat((result as TrainResult.Error).errorType).isEqualTo(ErrorReason.NO_DATA)
+        assertThat((result as TrainResult.Error).errorType).isEqualTo(expectedWhenNoTrains())
     }
 
     @Test
     fun `getNextTrains with limit 0 returns Error`() = runTest {
         // take(0) always produces an empty list, which the implementation
-        // converts to Error. This deterministically exercises the empty-result
-        // path without depending on wall-clock time.
+        // converts to Error. This deterministically exercises the
+        // empty-result path regardless of the calendar.
         val result = dataSource.getNextTrains(stopId = 70, limit = 0)
 
         assertThat(result).isInstanceOf(TrainResult.Error::class.java)
-        assertThat((result as TrainResult.Error).errorType).isEqualTo(ErrorReason.NO_DATA)
+        assertThat((result as TrainResult.Error).errorType).isEqualTo(expectedWhenNoTrains())
+    }
+
+    /**
+     * The bundled calendar_dates.txt covers only a SUBSET of dates (111
+     * between 2026-06-17 and 2026-12-31; e.g. 2026-09-28..10-01 are
+     * missing). "No trains" tests must expect the reason today's calendar
+     * actually produces:
+     * - today listed with active service → the empty-result path (NO_DATA);
+     * - today listed but explicitly removed → SERVICE_ENDED;
+     * - today completely absent from the feed → CALENDAR_GAP.
+     */
+    private fun expectedWhenNoTrains(): ErrorReason {
+        val today = java.time.LocalDate.now()
+            .format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd"))
+        val entries = com.gosplan.valenmetro.parser.GtfsParser.parseCalendarDates(context)
+        return when {
+            entries.any { it.date == today && it.exceptionType == 1 } -> ErrorReason.NO_DATA
+            entries.any { it.date == today } -> ErrorReason.SERVICE_ENDED
+            else -> ErrorReason.CALENDAR_GAP
+        }
     }
 
     // ─── getNextTrains: success cases (time-dependent, assume-gated) ─────

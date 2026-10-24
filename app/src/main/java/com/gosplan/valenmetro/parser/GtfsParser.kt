@@ -153,7 +153,44 @@ object GtfsParser {
     }
 
     /**
+     * Builds an index of all stop_times grouped by tripId, each list sorted
+     * by stop sequence — i.e., the ordered stop chain of every trip.
+     *
+     * Used by the line-view feature to reconstruct each line's physical
+     * route per direction. Loads the full file (~262K StopTimes), same
+     * memory scale as [parseStopTimesIndex].
+     */
+    fun parseStopTimesByTrip(context: Context): Map<String, List<StopTime>> {
+        val result = mutableMapOf<String, MutableList<StopTime>>()
+
+        context.assets.open("$GTFS_PATH/stop_times.txt").bufferedReader().use { reader ->
+            // Skip header
+            reader.readLine()
+            reader.lineSequence().forEach { line ->
+                val cols = line.split(",")
+                if (cols.size >= 6) {
+                    val tripId = cols[0].trim()
+                    val stopId = cols[3].trim().toIntOrNull() ?: return@forEach
+                    val stopTime = StopTime(
+                        tripId = tripId,
+                        arrivalSeconds = parseGtfsTimeToSeconds(cols[1].trim()),
+                        departureSeconds = parseGtfsTimeToSeconds(cols[2].trim()),
+                        stopId = stopId,
+                        stopSequence = cols[4].trim().toIntOrNull() ?: 0
+                    )
+                    result.getOrPut(tripId) { mutableListOf() }.add(stopTime)
+                }
+            }
+        }
+        return result.mapValues { (_, list) -> list.sortedBy { it.stopSequence } }
+    }
+
+    /**
      * Parses stops.txt and returns all stops sorted alphabetically by name.
+     *
+     * Also reads stop_lat (column 3) and stop_lon (column 4) as decimal
+     * degrees. Rows with missing or malformed coordinates fall back to 0.0,
+     * matching the error-tolerance convention of the other parse methods.
      */
     fun parseStops(context: Context): List<Stop> {
         val result = mutableListOf<Stop>()
@@ -165,7 +202,9 @@ object GtfsParser {
                     result.add(
                         Stop(
                             id = id,
-                            name = cols[1].trim()
+                            name = cols[1].trim(),
+                            lat = cols.getOrNull(2)?.trim()?.toDoubleOrNull() ?: 0.0,
+                            lon = cols.getOrNull(3)?.trim()?.toDoubleOrNull() ?: 0.0
                         )
                     )
                 }

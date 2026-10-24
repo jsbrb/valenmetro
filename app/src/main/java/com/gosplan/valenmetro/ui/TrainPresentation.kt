@@ -1,6 +1,7 @@
 package com.gosplan.valenmetro.ui
 
 import com.gosplan.valenmetro.model.Train
+import java.text.Normalizer
 
 /**
  * Pure presentation helpers for the train list, extracted from
@@ -54,3 +55,18 @@ fun formatMinutes(minutes: Int, arrivingLabel: String): String {
         minutes.toString()
     }
 }
+
+/**
+ * Normalizes a station/line/direction name for matching: lowercase,
+ * trimmed, accents stripped ("Bétera" → "betera").
+ *
+ * Critical for the trip filter: GTFS headsigns and MetroAPI `destino`
+ * values describe the same stations with different diacritics and casing
+ * ("Bétera" vs "Betera", "Castelló" vs "Castello"), so the filtered board
+ * must compare normalized forms or it would silently drop valid trains.
+ */
+fun normalizeStationName(value: String): String =
+    Normalizer.normalize(value, Normalizer.Form.NFD)
+        .replace(Regex("\\p{Mn}+"), "")
+        .trim()
+        .lowercase()

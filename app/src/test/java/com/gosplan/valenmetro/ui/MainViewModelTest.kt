@@ -379,4 +379,104 @@ class MainViewModelTest {
 
             vm.onHidden()
         }
+
+    // ── Trip filter (planner handoff) ────────────────────────────────────
+
+    private val mixedTrains = listOf(
+        Train(line = "1", destination = "Bétera", minutes = 5, seconds = 300, arrivalTime = "12:05"),
+        Train(line = "1", destination = "Castelló", minutes = 8, seconds = 480, arrivalTime = "12:08"),
+        Train(line = "3", destination = "Rafelbunyol", minutes = 3, seconds = 180, arrivalTime = "12:03")
+    )
+
+    @Test
+    fun `trip filter narrows the board to matching line and direction`() =
+        runTest(testDispatcher) {
+            coEvery { trainRepo.getNextTrains(any(), any()) } answers {
+                trainFetchCount++
+                TrainResult.RealTime(mixedTrains)
+            }
+            val vm = createVm()
+            vm.selectStop(1)
+            vm.start()
+            runCurrent()
+
+            vm.setTripFilter(line = "1", headsigns = listOf("Bétera"))
+            runCurrent()
+
+            val result = (vm.trainState.value as TrainUiState.Data).result
+            assertTrue(result is TrainResult.RealTime)
+            assertEquals(listOf("Bétera"), (result as TrainResult.RealTime).trains.map { it.destination })
+
+            vm.onHidden()
+        }
+
+    @Test
+    fun `trip filter matches accents-insensitively in both directions`() =
+        runTest(testDispatcher) {
+            coEvery { trainRepo.getNextTrains(any(), any()) } answers {
+                trainFetchCount++
+                TrainResult.RealTime(mixedTrains)
+            }
+            val vm = createVm()
+            vm.selectStop(1)
+            vm.start()
+            runCurrent()
+
+            // Planner sends "Betera" (no accent, as the real-time API does);
+            // GTFS serves "Bétera" — the filter must still match.
+            vm.setTripFilter(line = "1", headsigns = listOf("Betera"))
+            runCurrent()
+
+            val result = (vm.trainState.value as TrainUiState.Data).result
+            assertEquals(listOf("Bétera"), (result as TrainResult.RealTime).trains.map { it.destination })
+
+            vm.onHidden()
+        }
+
+    @Test
+    fun `clearing the trip filter restores the full board`() =
+        runTest(testDispatcher) {
+            coEvery { trainRepo.getNextTrains(any(), any()) } answers {
+                trainFetchCount++
+                TrainResult.RealTime(mixedTrains)
+            }
+            val vm = createVm()
+            vm.selectStop(1)
+            vm.start()
+            runCurrent()
+
+            vm.setTripFilter(line = "3", headsigns = listOf("Rafelbunyol"))
+            runCurrent()
+            assertEquals(
+                listOf("Rafelbunyol"),
+                ((vm.trainState.value as TrainUiState.Data).result as TrainResult.RealTime)
+                    .trains.map { it.destination }
+            )
+
+            vm.clearTripFilter()
+            runCurrent()
+            assertEquals(
+                mixedTrains,
+                ((vm.trainState.value as TrainUiState.Data).result as TrainResult.RealTime).trains
+            )
+
+            vm.onHidden()
+        }
+
+    @Test
+    fun `active filter widens the fetch window`() =
+        runTest(testDispatcher) {
+            val vm = createVm()
+            vm.selectStop(1)
+            vm.start()
+            runCurrent()
+            coVerify(atLeast = 1) { trainRepo.getNextTrains(any(), 10) }
+            coVerify(exactly = 0) { trainRepo.getNextTrains(any(), 30) }
+
+            vm.setTripFilter(line = "1", headsigns = listOf("Bétera"))
+            runCurrent()
+            coVerify(atLeast = 1) { trainRepo.getNextTrains(any(), 30) }
+
+            vm.onHidden()
+        }
 }

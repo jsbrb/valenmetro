@@ -7,6 +7,7 @@ import com.gosplan.valenmetro.data.TrainRepository
 import com.gosplan.valenmetro.data.incidencias.IncidenciasDisplay
 import com.gosplan.valenmetro.data.incidencias.IncidenciasRepository
 import com.gosplan.valenmetro.model.Stop
+import com.gosplan.valenmetro.model.Train
 import com.gosplan.valenmetro.model.TrainResult
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -52,6 +53,23 @@ sealed interface IncidenciasUiState {
 }
 
 /**
+ * Active journey filter for the departure board ("only the trains that
+ * serve my trip").
+ *
+ * Both [line] and [destinations] are stored NORMALIZED (lowercase, accents
+ * stripped — see [normalizeStationName]) because GTFS headsigns and the
+ * real-time API's `destino` field spell the same station differently.
+ *
+ * @param line         Line short name (normalized).
+ * @param destinations Every headsign that moves the rider forward on that
+ *                     line (normalized) — any of them is a valid train.
+ */
+data class TripFilter(
+    val line: String,
+    val destinations: Set<String>
+)
+
+/**
  * Holds the main screen's state and drives both polling refresh loops.
  *
  * ## Design notes
@@ -91,6 +109,13 @@ class MainViewModel(
         private const val INCIDENCIAS_REFRESH_MS = 120_000L
 
         private const val MAX_TRAINS = 10
+
+        /**
+         * Fetch window while a trip filter is active: the board keeps only
+         * trains of one line+direction, so it needs a wider window to still
+         * show a useful number of rows.
+         */
+        private const val FILTERED_MAX_TRAINS = 30
 
         /**
          * Creates the classic factory used by the Activity's `by viewModels()`
@@ -138,6 +163,43 @@ class MainViewModel(
     private var startJob: Job? = null
     private var refreshJob: Job? = null
     private var incidenciasJob: Job? = null
+
+    // ── Trip filter ("only the trains that serve my journey") ───────────
+
+    /** Active journey filter, or null for the unfiltered board. */
+    var tripFilter: TripFilter? = null
+        private set
+
+    /**
+     * Activates (or replaces) the journey filter and immediately re-fetches
+     * with the wider window so the board reflects it without waiting for
+     * the next poll.
+     */
+    fun setTripFilter(line: String, headsigns: List<String>) {
+        tripFilter = TripFilter(
+            line = normalizeStationName(line),
+            destinations = headsigns.map { normalizeStationName(it) }.toSet()
+        )
+        refetchOrReapply()
+    }
+
+    /** Removes the journey filter and restores the full board. */
+    fun clearTripFilter() {
+        if (tripFilter == null) return
+        tripFilter = null
+        refetchOrReapply()
+    }
+
+    private fun refetchOrReapply() {
+        if (dataLoaded && _selectedStopId.value != NO_STATION) {
+            viewModelScope.launch { fetchTrains() }
+        } else {
+            // No fetch possible yet — re-filter whatever is on screen.
+            val state = _trainState.value
+            val result = (state as? TrainUiState.Data)?.result ?: return
+            _trainState.value = TrainUiState.Data(applyTripFilter(result))
+        }
+    }
 
     /**
      * Kicks off the initial GTFS load. Idempotent — rotation must not
@@ -315,10 +377,29 @@ class MainViewModel(
             _trainState.value = TrainUiState.NoStationSelected
             return
         }
+        val limit = if (tripFilter != null) FILTERED_MAX_TRAINS else MAX_TRAINS
         val result = withContext(ioDispatcher) {
-            trainRepository.getNextTrains(stopId, MAX_TRAINS)
+            trainRepository.getNextTrains(stopId, limit)
         }
-        _trainState.value = TrainUiState.Data(result)
+        _trainState.value = TrainUiState.Data(applyTripFilter(result))
+    }
+
+    /**
+     * Narrows a result to the trains matching the active [TripFilter]
+     * (normalized line + destination comparison). Errors pass through
+     * untouched; RealTime keeps its [com.gosplan.valenmetro.model.TrainResult.RealTime.fetchedAt]
+     * so the client-side countdown stays anchored.
+     */
+    private fun applyTripFilter(result: TrainResult): TrainResult = when (result) {
+        is TrainResult.RealTime -> result.copy(trains = result.trains.filter(::servesActiveTrip))
+        is TrainResult.Scheduled -> result.copy(trains = result.trains.filter(::servesActiveTrip))
+        is TrainResult.Error -> result
+    }
+
+    private fun servesActiveTrip(train: Train): Boolean {
+        val filter = tripFilter ?: return true
+        return normalizeStationName(train.line) == filter.line &&
+            normalizeStationName(train.destination) in filter.destinations
     }
 
     /**

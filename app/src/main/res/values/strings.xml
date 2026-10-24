@@ -12,6 +12,7 @@
     <string name="station_closed">Estación cerrada</string>
     <string name="network_error">Error de conexión</string>
     <string name="stale_data">Horarios desactualizados</string>
+    <string name="calendar_gap">Horarios no disponibles para hoy</string>
     <string name="retry">Reintentar</string>
     <string name="last_update_prefix">Actualizado:</string>
     <string name="arriving">>>></string>
@@ -27,7 +28,9 @@
     <string name="info_developer">Desarrollado por: TheNorthCode</string>
     <string name="info_personal_message">www.TheNorthCode.es</string>
     <string name="info_back_button">VOLVER</string>
+    <string name="menu_button">MENÚ</string>
     <string name="info_button">ℹ</string>
+    <string name="info_label">Información</string>
 
     <!-- Station selector search -->
     <string name="search_station_hint">Buscar estación…</string>
@@ -58,6 +61,64 @@
     <!-- Provenance indicator (data source badge) -->
     <string name="provenance_live">● EN VIVO</string>
     <string name="provenance_scheduled">● PROGRAMADO</string>
+
+    <!-- Home screen -->
+    <string name="home_title">VALENMETRO</string>
+    <string name="home_option_nearest">ESTACIÓN CERCANA</string>
+    <string name="home_option_nearest_desc">La estación de metro más cercana a ti</string>
+    <string name="home_option_board">TABLÓN</string>
+    <string name="home_option_board_desc">Próximos trenes en tu estación</string>
+    <string name="home_option_planner">PLANIFICA TU VIAJE</string>
+    <string name="home_option_planner_desc">Ruta y líneas hasta tu destino</string>
+    <string name="home_option_lines">VER LÍNEAS</string>
+    <string name="home_option_lines_desc">Recorrido y paradas de cada línea</string>
+    <string name="lines_title">LÍNEAS</string>
+    <string name="line_number_label">L%1$s</string>
+    <string name="home_coming_soon">PRÓXIMAMENTE</string>
+
+    <!-- Nearest station screen -->
+    <string name="nearest_title">ESTACIÓN CERCANA</string>
+    <string name="nearest_locating">Buscando tu ubicación…</string>
+    <string name="nearest_denied">Permiso de ubicación denegado.\n\nActívalo desde Ajustes del sistema cuando quieras, o elige tu estación directamente en el tablón.</string>
+    <string name="nearest_unavailable">No se pudo obtener tu ubicación.</string>
+    <string name="nearest_retry">REINTENTAR</string>
+    <string name="nearest_open_board">ABRIR TABLÓN</string>
+    <string name="nearest_footnote">Distancias en línea recta</string>
+
+    <!-- Trip planner screen -->
+    <string name="planner_title">PLANIFICA TU VIAJE</string>
+    <string name="planner_origin">ORIGEN</string>
+    <string name="planner_origin_none">Toca para elegir estación</string>
+    <string name="planner_destination">DESTINO</string>
+    <string name="planner_destination_none">Estación o dirección</string>
+    <string name="planner_mode_station">Elegir estación</string>
+    <string name="planner_mode_address">Buscar por dirección</string>
+    <string name="planner_address_hint">Calle, número, ciudad…</string>
+    <string name="planner_address_search">BUSCAR</string>
+    <string name="planner_plan">CALCULAR RUTA</string>
+    <string name="planner_planning">Calculando ruta…</string>
+    <string name="planner_missing_selection">Elige origen y destino</string>
+    <string name="planner_same_station">El origen y el destino son la misma estación</string>
+    <string name="planner_no_route">No hay ruta disponible entre esas estaciones</string>
+    <string name="planner_error">No se pudo calcular la ruta</string>
+    <string name="planner_address_none">No se encontró la dirección</string>
+    <string name="planner_address_confirm">¿A dónde quieres ir?</string>
+    <string name="planner_address_out_of_area">No encontramos esa dirección cerca de la red de Metrovalencia</string>
+    <string name="planner_address_number_title">Indica el número</string>
+    <string name="planner_address_number_msg">%1$s es una calle larga: indica el número para afinar el punto exacto (opcional).</string>
+    <string name="planner_address_number_hint">Nº, p. ej. 210</string>
+    <string name="planner_address_number_continue">Continuar</string>
+    <string name="planner_address_number_skip">Saltar</string>
+    <string name="planner_address_number_invalid">Introduce un número válido</string>
+    <string name="planner_leg_direction">→ dirección %1$s</string>
+    <string name="planner_minutes">~%1$d min</string>
+    <string name="planner_transfer">⇄ Transbordo en %1$s</string>
+    <string name="planner_total">~%1$d min · %2$d transbordos</string>
+    <string name="planner_total_no_transfers">~%1$d min · directo</string>
+    <string name="planner_view_trains">VER\nTRENES</string>
+
+    <!-- Trip filter banner (filtered departure board) -->
+    <string name="trip_filter_banner">🚇 %1$s → %2$s ✕</string>
 
     <!-- Incidencias (service disruptions) -->
     <string name="incidencias_global_prefix">⚠ AVISO</string>
