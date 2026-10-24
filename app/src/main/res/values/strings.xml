@@ -70,6 +70,10 @@
     <string name="home_option_board_desc">Próximos trenes en tu estación</string>
     <string name="home_option_planner">PLANIFICA TU VIAJE</string>
     <string name="home_option_planner_desc">Ruta y líneas hasta tu destino</string>
+    <string name="home_option_lines">VER LÍNEAS</string>
+    <string name="home_option_lines_desc">Recorrido y paradas de cada línea</string>
+    <string name="lines_title">LÍNEAS</string>
+    <string name="line_number_label">L%1$s</string>
     <string name="home_coming_soon">PRÓXIMAMENTE</string>
 
     <!-- Nearest station screen -->

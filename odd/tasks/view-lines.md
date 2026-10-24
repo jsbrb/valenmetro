@@ -44,7 +44,11 @@ stop_times.txt (orden por trip).
   override documentado.
 
 ## Checklist
-- [ ] T1: parseStopTimesByTrip + LineCatalog + tests feed real — commit: —
+- [x] T1: parseStopTimesByTrip + LineCatalog + tests feed real — commit: 37d7c00
+      (5 tests Robolectric verde; descubiertos y resueltos: los servicios
+      parciales ensuciaban destinos → filtro de terminales "ningún viaje pasa
+      por ella" con definición estricta de interior; Bétera/Castelló extremos de
+      L1 verificados contra long_names del feed)
 - [ ] T2: LinesActivity + item_line + 4ª opción menú + manifest + strings — commit: —
 - [ ] T3: LineDetailActivity (chips destino + cadena de paradas) + strings — commit: —
 
