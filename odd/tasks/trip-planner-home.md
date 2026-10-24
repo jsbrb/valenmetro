@@ -131,6 +131,25 @@ Pendiente (aceptado): unicidad de short_name como identidad de línea documentad
   401 m del centro de calle). SALTAR conserva el punto de calle; matches con
   número ya incluido no preguntan.
 
+## Corrección de coordenadas de estaciones (auditoría OSM, 2026-10-24, 27ec778)
+- Reporte del usuario: de pie EN Torrent, "estación cercana" la situaba a 147 m.
+- Auditoría de las 144 paradas contra OpenStreetMap (Overpass, match por nombre
+  normalizado exacto): 12 estaciones con desvío >75 m corregidas en stops.txt
+  (Torrent 161 m, València Sud 153, Campanar 144, Túria 105, Safranar 78,
+  Mislata Almassil 148, Ayora 150, Font del Barranc 179, La Vallesa 302,
+  Espioca 531, Castelló 432, Col·legi El Vedat 1319). 52 paradas sin match OSM
+  quedan con coords oficiales; desvíos ≤75 m no se tocan (andén vs entrada).
+- Falsos matches EXCLUIDOS a propósito: Sagunt (el nodo OSM es el pueblo a 22 km;
+  la parada GTFS es la del tranvía L4 nombrada por la Carrer de Sagunt —
+  verificado por trip entre Pont de Fusta y Marxalenes), Vicente Zaragozó/
+  Mislata/Cabanyal (matches "contains" que emparejan estaciones distintas).
+- StopsTest actualizado: anclaba las coords viejas (erróneas) de Torrent.
+- Verificado: geo fix del emulador en la coord OSM real de Torrent → "Torrent
+  0 m" en Estación cercana (antes 147 m). Suite 238 tests verde.
+- IMPORTANTE para la regeneración del feed (expira 2026-12-27): el productor
+  oficial vuelve a traer coordenadas desplazadas — re-aplicar esta corrección
+  (los valores OSM quedan en la memoria del proyecto y en el commit 27ec778).
+
 ## Registro de rutas por tarea
 | Tarea | Ruta | Evidencia del trigger |
 |-------|------|----------------------|
