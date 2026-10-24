@@ -24,7 +24,34 @@
         android:alpha="0.6"
         android:layout_marginBottom="8dp" />
 
-    <!-- T3: destination chips + stop chain -->
+    <!-- Direction chips: picking a destination picks the direction -->
+    <HorizontalScrollView
+        android:id="@+id/lineDetailChipsScroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:scrollbars="none"
+        android:layout_marginBottom="8dp">
+
+        <LinearLayout
+            android:id="@+id/lineDetailChips"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
+
+    <!-- Stop chain: vertical rail with a dot per stop -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/lineDetailStops"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </ScrollView>
 
     <!-- Back button -->
     <TextView
