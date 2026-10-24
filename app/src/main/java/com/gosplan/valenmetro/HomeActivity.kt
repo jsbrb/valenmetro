@@ -73,6 +73,11 @@ class HomeActivity : AppCompatActivity() {
             startActivity(Intent(this, TripPlannerActivity::class.java))
         }
 
+        // Option: view lines.
+        findViewById<TextView>(R.id.optionLines).setOnClickListener {
+            startActivity(Intent(this, LinesActivity::class.java))
+        }
+
         // Bottom row quick access (icon+label stacks).
         findViewById<View>(R.id.homeInfoButton).setOnClickListener {
             startActivity(Intent(this, InfoActivity::class.java))
@@ -127,6 +132,7 @@ class HomeActivity : AppCompatActivity() {
             R.id.optionNearestDesc,
             R.id.optionBoardDesc,
             R.id.optionPlannerDesc,
+            R.id.optionLinesDesc,
             R.id.homeInfoLabel, R.id.homeSettingsLabel,
             R.id.homePersonalMessage
         ).forEach { id ->

@@ -37,11 +37,13 @@
         android:alpha="0.6"
         android:layout_marginBottom="8dp" />
 
-    <!-- Options area: top-aligned below the title (feedback: not centered) -->
-    <FrameLayout
+    <!-- Options area: top-aligned below the title (feedback: not centered).
+         Scrollable: four options plus descriptions must fit small screens. -->
+    <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:scrollbars="none">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -95,10 +97,26 @@
                 style="@style/LedText.HomeOptionDesc"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/home_option_planner_desc" />
+                android:text="@string/home_option_planner_desc"
+                android:layout_marginBottom="20dp" />
+
+            <!-- Option: view lines -->
+            <TextView
+                android:id="@+id/optionLines"
+                style="@style/LedText.HomeOption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/home_option_lines" />
+
+            <TextView
+                android:id="@+id/optionLinesDesc"
+                style="@style/LedText.HomeOptionDesc"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/home_option_lines_desc" />
 
         </LinearLayout>
-    </FrameLayout>
+    </ScrollView>
 
     <!-- Bottom row: info + settings quick access (kept in place per feedback) -->
     <LinearLayout

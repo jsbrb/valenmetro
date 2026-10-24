@@ -233,7 +233,15 @@ class TripPlannerActivity : AppCompatActivity() {
             }
         })
 
-        container.addView(listView)
+        // Weighted list: it fills the remaining height so the search field
+        // stays pinned at the top while filtering shrinks the results —
+        // same treatment as the board's station selector.
+        container.addView(
+            listView,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+            )
+        )
 
         val dialog = AlertDialog.Builder(this, R.style.StationSelectorDialog)
             .setTitle(
@@ -242,6 +250,13 @@ class TripPlannerActivity : AppCompatActivity() {
             .setView(container)
             .setNegativeButton(R.string.station_selector_cancel, null)
             .show()
+
+        // Fixed dialog size: a wrap-content dialog shrinks as the filtered
+        // list shrinks, dragging the search field toward the center.
+        dialog.window?.setLayout(
+            (resources.displayMetrics.widthPixels * 0.9).toInt(),
+            (resources.displayMetrics.heightPixels * 0.75).toInt()
+        )
 
         listView.setOnItemClickListener { _, _, position, _ ->
             val stop = visible[position]
