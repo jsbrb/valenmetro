@@ -44,10 +44,13 @@ item_train truncaba destinos con ellipsize=end. docs_propios/mejoras.md:
 ## Checklist
 - [x] Marquee XML portrait + land + isSelected en createTrainRow — (verde)
 - [x] BoardMarqueeTest (portrait + land) verde
-- [ ] Suite completa verde — (pending)
-- [ ] Demo emulador: marquee scrolleando con font_scale 2.0 (2 capturas) — (pending)
-- [ ] Restaurar font_scale 1.0 + captura tablón normal — (pending)
-- [ ] Docs: CHANGELOG + mejoras.md — (pending)
+- [x] Suite completa verde — testDebugUnitTest --no-daemon EXIT=0 (commit d84c7b3)
+- [x] Demo emulador: marquee scrolleando con font_scale 2.0 — capturas c.png
+      ("Avinguda", scroll avanzado) y d.png ("Torrent A", otra fase del ciclo),
+      separadas ~7s: texto en posiciones distintas = movimiento confirmado
+- [x] Restaurar font_scale 1.0 + captura tablón normal (e.png: monospace de
+      siempre, 8 trenes, acentos OK, sin scroll — nada desborda, correcto)
+- [x] Docs: CHANGELOG + mejoras.md — (commit docs)
 - [ ] Merge --no-ff a develop (tras visto bueno) — (pending)
 
 ## Log
@@ -76,3 +79,10 @@ item_train truncaba destinos con ellipsize=end. docs_propios/mejoras.md:
   sobre develop 56ec7f5 (reset --hard, commits locales sin push): solo
   marquee. Pendiente: demo con font_scale 2.0 (desborda "Torrent Avinguda")
   para que el marquee sea observable.
+- L5 (2026-11-08): Demo exitosa en Pixel_9 (Android 17). Con font_scale 2.0
+  "Torrent Avinguda" desborda y el marquee scrollea: captura c muestra
+  "Avinguda" (el prefijo ya salió por la izquierda) y 7s después la captura d
+  muestra "Torrent A" (fase distinta del ciclo). font_scale restaurado a 1.0;
+  tablón normal verificado (monospace, acentos, sin scroll). Commit feature:
+  d84c7b3. RDD assess v2: medium (executable_change), review_due=false
+  under_budget — pendiente en el slice.
