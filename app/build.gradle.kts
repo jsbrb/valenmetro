@@ -1,5 +1,4 @@
 import java.util.Properties
-import java.io.FileInputStream
 
 plugins {
     id("com.android.application")
@@ -10,14 +9,14 @@ plugins {
 val keystoreProperties = Properties().apply {
     val file = rootProject.file("keystore.properties")
     if (file.exists()) {
-        load(FileInputStream(file))
+        file.inputStream().use { load(it) }
     }
 }
 
 val localProperties = Properties().apply {
     val file = rootProject.file("local.properties")
     if (file.exists()) {
-        load(FileInputStream(file))
+        file.inputStream().use { load(it) }
     }
 }
 
