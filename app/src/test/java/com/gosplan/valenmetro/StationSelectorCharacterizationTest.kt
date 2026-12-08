@@ -88,9 +88,19 @@ class StationSelectorCharacterizationTest {
     }
 
     private fun latestSelectorDialog(): AlertDialog {
-        val dialog = ShadowDialog.getLatestDialog()
+        // The auto-open path runs through two coroutine hops after
+        // lifecycleScope collection; on slower/first-run environments (CI)
+        // a single idle() may not have delivered them yet. Poll until the
+        // dialog shows (bounded), then assert as before.
+        val deadline = System.currentTimeMillis() + 5_000
+        var dialog = ShadowDialog.getLatestDialog()
+        while (dialog == null && System.currentTimeMillis() < deadline) {
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            Thread.sleep(20)
+            dialog = ShadowDialog.getLatestDialog()
+        }
         assertThat(dialog).isNotNull()
-        assertThat(dialog.isShowing()).isTrue()
+        assertThat(dialog!!.isShowing()).isTrue()
         return dialog as AlertDialog
     }
 
