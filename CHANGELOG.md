@@ -2,6 +2,15 @@
 
 ## [Sin publicar]
 
+### Fixed
+- El botón "Ver líneas" del menú de inicio sigue el tema activo (ámbar/verde/azul) igual que los otros tres; antes conservaba el ámbar fijo del estilo
+- Al cambiar el idioma en Ajustes y volver atrás, todas las pantallas se recargan en el nuevo idioma; antes solo el tablón lo detectaba y el resto mostraba textos viejos hasta su recreación
+- "Ver líneas" ya no puede cerrar la aplicación si la carga del catálogo GTFS falla: muestra un mensaje de error en pantalla (degradación elegante, como el resto de pantallas)
+
+### Technical
+- El diálogo selector de estaciones se extrajo de la pantalla principal a una clase propia, con tests de caracterización escritos antes del movimiento (orden de secciones, búsqueda sin acentos, estado vacío, persistencia al elegir estación)
+- Tests nuevos de contrato y regresión: mapeo de errores de transporte de MetroApi (con corrección: el fallo de deserialización HTTPS llegaba como `Unknown` en vez de `ParseError`), propagación de `CancellationException`, reloj inyectable en la fuente GTFS local (test determinista de horarios caducados), store de favoritos/recientes, y los tres fixes de arriba
+
 ## [2.6.0] - 2026-10-24 (versionCode 18)
 
 ### Added
