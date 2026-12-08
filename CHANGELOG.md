@@ -2,7 +2,12 @@
 
 ## [Sin publicar]
 
+### Added
+- Los textos del selector (PREFERIDES/RECENTS/TOTES) y de los temas (Ambre/Verd/Blau) tienen ahora su versión valenciana; el test de paridad `StringsParityTest` garantiza que todo string exista en ambos idiomas
+
 ### Fixed
+- El selector de estaciones se abre siempre garantizado en el primer arranque sin estación guardada (antes dependía del orden de despacho de dos colectores y podía consumirse sin abrirse)
+- Ubicación: acceso correcto a "fix simulado" en Android 8–10 (`isMock` es API 31 y lanzaba `NoSuchMethodError` al aceptar caché de posición)
 - El botón "Ver líneas" del menú de inicio sigue el tema activo (ámbar/verde/azul) igual que los otros tres; antes conservaba el ámbar fijo del estilo
 - Al cambiar el idioma en Ajustes y volver atrás, todas las pantallas se recargan en el nuevo idioma; antes solo el tablón lo detectaba y el resto mostraba textos viejos hasta su recreación
 - "Ver líneas" ya no puede cerrar la aplicación si la carga del catálogo GTFS falla: muestra un mensaje de error en pantalla (degradación elegante, como el resto de pantallas)
