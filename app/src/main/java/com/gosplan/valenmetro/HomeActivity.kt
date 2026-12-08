@@ -87,10 +87,6 @@ class HomeActivity : AppCompatActivity() {
     /**
      * Applies the current theme colors. Option buttons use the theme button
      * background (black text, like every button in the app).
-     *
-     * Known gap (pending owner decision as a bugfix, not silently changed in a
-     * refactor pass): [R.id.optionLines] is not re-themed here and keeps its
-     * static amber background under non-amber themes.
      */
     private fun applyTheme() {
         val colors = ThemeManager.getColors(this)
@@ -109,7 +105,7 @@ class HomeActivity : AppCompatActivity() {
         }
 
         listOf(
-            R.id.optionNearest, R.id.optionBoard, R.id.optionPlanner
+            R.id.optionNearest, R.id.optionBoard, R.id.optionPlanner, R.id.optionLines
         ).forEach { id ->
             findViewById<TextView>(id)?.let { option ->
                 option.setTextColor(Color.BLACK)

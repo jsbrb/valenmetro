@@ -82,8 +82,35 @@ class HomeActivityTest {
     fun `every home option is enabled`() {
         ActivityScenario.launch(HomeActivity::class.java).use { scenario ->
             scenario.onActivity { home ->
-                for (id in listOf(R.id.optionNearest, R.id.optionBoard, R.id.optionPlanner)) {
+                for (id in listOf(R.id.optionNearest, R.id.optionBoard, R.id.optionPlanner, R.id.optionLines)) {
                     assertThat(home.findViewById<android.widget.TextView>(id).isEnabled).isTrue()
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `every home option button carries the theme background color`() {
+        // Regression lock for the optionLines theming bug: launched under the
+        // GREEN theme, ALL four option buttons must be green — the buggy
+        // version left "Ver líneas" with the static amber from the style.
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.gosplan.valenmetro.ThemeManager.saveTheme(
+            context, com.gosplan.valenmetro.ThemeManager.Theme.GREEN
+        )
+
+        ActivityScenario.launch(HomeActivity::class.java).use { scenario ->
+            scenario.onActivity { home ->
+                val colors = com.gosplan.valenmetro.ThemeManager.getColors(home)
+                assertThat(colors.buttonBg)
+                    .isEqualTo(android.graphics.Color.parseColor("#00FF41"))
+                for (id in listOf(R.id.optionNearest, R.id.optionBoard, R.id.optionPlanner, R.id.optionLines)) {
+                    val button = home.findViewById<android.widget.TextView>(id)
+                    val background = button.background
+                    assertThat(background).isInstanceOf(android.graphics.drawable.ColorDrawable::class.java)
+                    assertThat(
+                        (background as android.graphics.drawable.ColorDrawable).color
+                    ).isEqualTo(colors.buttonBg)
                 }
             }
         }
