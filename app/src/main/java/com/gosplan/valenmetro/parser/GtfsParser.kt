@@ -6,8 +6,7 @@ import com.gosplan.valenmetro.model.Route
 import com.gosplan.valenmetro.model.Stop
 import com.gosplan.valenmetro.model.StopTime
 import com.gosplan.valenmetro.model.Trip
-import java.io.BufferedReader
-import java.io.InputStreamReader
+
 /**
  * Parses GTFS static feed files bundled in assets/gtfs/.
  *
@@ -69,48 +68,6 @@ object GtfsParser {
                         exceptionType = cols[2].trim().toIntOrNull() ?: 0
                     )
                 )
-            }
-        }
-        return result
-    }
-
-    /**
-     * Streams stop_times.txt and returns only entries for the given stop IDs
-     * that also belong to the active trip set.
-     *
-     * This is the performance-critical method. The file has ~262K lines,
-     * so we use bufferedReader().lineSequence() for streaming.
-     */
-    fun parseStopTimesForStops(
-        context: Context,
-        stopIds: Set<Int>,
-        activeTripIds: Set<String>
-    ): List<StopTime> {
-        val result = mutableListOf<StopTime>()
-        val stopIdStrings = stopIds.map { it.toString() }.toSet()
-
-        context.assets.open("$GTFS_PATH/stop_times.txt").bufferedReader().use { reader ->
-            // Skip header
-            reader.readLine()
-            reader.lineSequence().forEach { line ->
-                val cols = line.split(",")
-                if (cols.size >= 6) {
-                    val stopId = cols[3].trim()
-                    val tripId = cols[0].trim()
-                    if (stopId in stopIdStrings && tripId in activeTripIds) {
-                        val arrivalSec = parseGtfsTimeToSeconds(cols[1].trim())
-                        val departureSec = parseGtfsTimeToSeconds(cols[2].trim())
-                        result.add(
-                            StopTime(
-                                tripId = tripId,
-                                arrivalSeconds = arrivalSec,
-                                departureSeconds = departureSec,
-                                stopId = stopId.toInt(),
-                                stopSequence = cols[4].trim().toIntOrNull() ?: 0
-                            )
-                        )
-                    }
-                }
             }
         }
         return result
