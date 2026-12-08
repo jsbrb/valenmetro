@@ -632,6 +632,8 @@ class MainActivity : AppCompatActivity() {
         val destination = rowLayout.findViewById<TextView>(R.id.destination)
         destination.text = train.destination
         destination.setTextColor(themeColors.primary)
+        // Marquee (XML ellipsize=marquee) only scrolls while the view is selected
+        destination.isSelected = true
 
         // Arrival time (HH:mm) — visibility controlled by settings
         val arrivalTime = rowLayout.findViewById<TextView>(R.id.arrivalTime)

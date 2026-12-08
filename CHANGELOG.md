@@ -3,6 +3,7 @@
 ## [Sin publicar]
 
 ### Added
+- Los destinos largos del tablón scrollean horizontalmente (marquee), como los paneles de estación reales, en vez de truncarse con "…". Con los nombres cortos habituales no hay cambio visible: el scroll solo se activa cuando el texto no cabe (por ejemplo, con escalas de fuente grandes de accesibilidad)
 - Los textos del selector (PREFERIDES/RECENTS/TOTES) y de los temas (Ambre/Verd/Blau) tienen ahora su versión valenciana; el test de paridad `StringsParityTest` garantiza que todo string exista en ambos idiomas
 
 ### Fixed
