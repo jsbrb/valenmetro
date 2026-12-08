@@ -1,6 +1,6 @@
 # Changelog
 
-## [Sin publicar]
+## [2.7.0] - 2026-12-08 (versionCode 19)
 
 ### Added
 - Los destinos largos del tablón scrollean horizontalmente (marquee), como los paneles de estación reales, en vez de truncarse con "…". Con los nombres cortos habituales no hay cambio visible: el scroll solo se activa cuando el texto no cabe (por ejemplo, con escalas de fuente grandes de accesibilidad)
