@@ -52,7 +52,7 @@ class BoardMarqueeTest {
 
     /** Inflates item_train.xml and returns the destination TextView. */
     private fun inflateTrainRowDestination(): TextView {
-        context.setTheme(R.style.Theme_MetroTorrent)
+        context.setTheme(R.style.Theme_ValenMetro)
         val row = LayoutInflater.from(context).inflate(R.layout.item_train, null)
         return row.findViewById(R.id.destination)
     }

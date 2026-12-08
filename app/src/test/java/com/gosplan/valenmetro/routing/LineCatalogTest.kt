@@ -13,7 +13,7 @@ import org.robolectric.annotation.Config
 /**
  * Validation of the line catalog against the REAL bundled GTFS assets
  * (same Robolectric pattern as MetroGraphRealDataTest). Assertions are
- * structural â€” line count, branch behavior, ordering, colors â€” rather than
+ * structural — line count, branch behavior, ordering, colors — rather than
  * memorized station lists.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -69,7 +69,7 @@ class LineCatalogTest {
                 val chain = destination.stops
                 assertThat(chain).isNotEmpty()
                 // Contiguity in sequence: chains are built from trips sorted
-                // by stop_sequence, so they are ascending by construction â€”
+                // by stop_sequence, so they are ascending by construction —
                 // assert no duplicate stops back-to-back instead.
                 assertThat(chain.zipWithNext().none { it.first.id == it.second.id }).isTrue()
                 // The headsign resolves to a real bundled stop and is the chain end.

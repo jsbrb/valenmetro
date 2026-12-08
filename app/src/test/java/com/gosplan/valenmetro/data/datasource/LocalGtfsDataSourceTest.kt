@@ -25,14 +25,15 @@ import org.robolectric.annotation.Config
  *
  * Tests are split into two categories:
  *
- * 1. **Deterministic** — always pass regardless of wall-clock time. These
- *    cover `getStops()`, error paths, and pre-`loadData` state.
+ * 1. **Deterministic** — always pass regardless of wall-clock time: static
+ *    reads, error paths, pre-`loadData` state, and the injected-`clock` tests
+ *    that freeze the instant (STALE_DATA expiry, fixed mid-morning service).
  *
  * 2. **Time-dependent** — gated by [assumeTrue] on `TrainResult.Scheduled`.
- *    The Valencia metro operates ~06:00–23:30; outside those hours
- *    `getNextTrains` returns `Error` because no future stop_times exist.
- *    `assumeTrue` skips (not fails) the test when the environment cannot
- *    satisfy the precondition, preventing false negatives in CI.
+ *    These run against the DEFAULT wall clock, so outside the ~06:00–23:30
+ *    operating window they skip instead of failing. The injected-clock tests
+ *    above cover the same ground deterministically; the assume-gated pair
+ *    remains as proof the default clock path still behaves.
  *
  * **SDK note**: Robolectric 4.11.1 supports up to SDK 34. The project targets
  * SDK 35, so `@Config(sdk = [34])` is required to avoid an
@@ -95,10 +96,62 @@ class LocalGtfsDataSourceTest {
 
     // ─── getNextTrains: error cases (deterministic) ──────────────────────
 
-    // Note: STALE_DATA detection (GTFS expired) is implemented in LocalGtfsDataSource.getNextTrains
-    // but not tested here because the refreshed test assets contain valid data until 2026-12-27.
-    // STALE_DATA will be triggered automatically when today > max(calendar_dates.date).
-    // Manual verification: after 2026-12-27, the app should show "Horarios desactualizados".
+    /**
+     * Builds a fully loaded source whose wall clock is frozen to [epochMillis].
+     * The bundled feed's calendar_dates cover 20261001–20261227 (all service
+     * additions); if the GTFS assets are regenerated, keep the fixed dates
+     * below inside the new window.
+     */
+    private fun sourcedAtLocalDateTime(
+        year: Int,
+        month: Int,
+        day: Int,
+        hour: Int,
+        minute: Int = 0
+    ): LocalGtfsDataSource {
+        val millis = java.time.LocalDate.of(year, month, day)
+            .atTime(hour, minute)
+            .atZone(java.time.ZoneId.systemDefault())
+            .toInstant()
+            .toEpochMilli()
+        return LocalGtfsDataSource(context, clock = { millis })
+    }
+
+    @Test
+    fun `getNextTrains returns STALE_DATA when injected clock is past the feed window`() = runTest {
+        // Deterministic thanks to the injected clock: 2027 is beyond the bundled
+        // calendar's max date (20261227), so expiry fires regardless of wall time.
+        val staleSource = sourcedAtLocalDateTime(2027, 6, 15, 12)
+        staleSource.loadData()
+
+        val result = staleSource.getNextTrains(stopId = 70, limit = 10)
+
+        assertThat(result).isInstanceOf(TrainResult.Error::class.java)
+        assertThat((result as TrainResult.Error).errorType).isEqualTo(ErrorReason.STALE_DATA)
+    }
+
+    @Test
+    fun `getNextTrains returns scheduled trains at a fixed mid-morning instant`() = runTest {
+        // 2026-10-01 is a service-addition day in the bundled feed; service
+        // 2711 runs ~400 trains through stop 70 (Colón) that day, so 08:00 is
+        // a deterministic in-service instant — no assumeTrue needed.
+        val daySource = sourcedAtLocalDateTime(2026, 10, 1, 8)
+        daySource.loadData()
+
+        val result = daySource.getNextTrains(stopId = 70, limit = 10)
+
+        assertThat(result).isInstanceOf(TrainResult.Scheduled::class.java)
+        val trains = (result as TrainResult.Scheduled).trains
+        assertThat(trains).hasSize(10)
+        for (i in 1 until trains.size) {
+            assertThat(trains[i].minutes).isAtLeast(trains[i - 1].minutes)
+        }
+        // All arrivals are at or after the frozen 08:00 clock.
+        for (train in trains) {
+            assertThat(train.arrivalTime)
+                .isAtLeast("08:00")  // HH:MM strings compare lexicographically
+        }
+    }
 
     @Test
     fun `getNextTrains returns Error before loadData`() = runTest {
@@ -135,9 +188,9 @@ class LocalGtfsDataSourceTest {
     }
 
     /**
-     * The bundled calendar_dates.txt covers only a SUBSET of dates (111
-     * between 2026-06-17 and 2026-12-31; e.g. 2026-09-28..10-01 are
-     * missing). "No trains" tests must expect the reason today's calendar
+     * The bundled calendar_dates.txt covers a SUBSET of dates (87 additions
+     * between 2026-10-01 and 2026-12-27; intermediate days can be absent).
+     * "No trains" tests must expect the reason today's calendar
      * actually produces:
      * - today listed with active service → the empty-result path (NO_DATA);
      * - today listed but explicitly removed → SERVICE_ENDED;

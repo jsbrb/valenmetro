@@ -12,7 +12,8 @@ name: Release
 # - Disparador de repuesto (formulario): dispatch manual con input `version`
 #   requerida (misma validación contra build.gradle.kts).
 # - El bump de versión SIEMPRE lo propone el agente y lo confirma el
-#   maintainer antes del merge a main. Ver docs_propios/setup-cicd-secrets.md.
+#   maintainer antes del merge a main. (La guía de setup de secretos vive en la
+#   documentación interna del maintainer, no versionada.)
 #
 # Environments (Settings → Environments):
 # - play-internal: sin protección — tests del pipeline.

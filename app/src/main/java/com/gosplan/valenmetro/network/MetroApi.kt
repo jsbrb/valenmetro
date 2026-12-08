@@ -10,6 +10,7 @@ import io.ktor.client.call.body
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.request.get
 import io.ktor.http.isSuccess
+import io.ktor.serialization.JsonConvertException
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerializationException
 import java.net.SocketTimeoutException
@@ -95,6 +96,8 @@ class MetroApi(
      * - Socket/request timeout   → [MetroApiError.Timeout]
      * - DNS / host unreachable   → [MetroApiError.NoConnectivity]
      * - Deserialization failure  → [MetroApiError.ParseError]
+     *   (Ktor wraps serialization failures in [JsonConvertException], which is
+     *   NOT a [SerializationException] — both are mapped, verified by MetroApiTest)
      * - Anything else            → [MetroApiError.Unknown]
      *
      * Already-typed [MetroApiError] exceptions are re-thrown as-is.
@@ -117,6 +120,10 @@ class MetroApi(
         } catch (e: UnknownHostException) {
             throw MetroApiError.NoConnectivity(path, e)
         } catch (e: SerializationException) {
+            throw MetroApiError.ParseError(path, e)
+        } catch (e: JsonConvertException) {
+            // Ktor content-negotiation wraps body-deserialization failures in
+            // JsonConvertException; semantically identical to a parse error.
             throw MetroApiError.ParseError(path, e)
         } catch (e: CancellationException) {
             // MUST re-throw — swallowing CancellationException breaks structured concurrency

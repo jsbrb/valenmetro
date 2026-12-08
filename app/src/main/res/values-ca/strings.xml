@@ -73,6 +73,7 @@
     <string name="home_option_lines">VER LÍNIES</string>
     <string name="home_option_lines_desc">Recorregut i parades de cada línia</string>
     <string name="lines_title">LÍNIES</string>
+    <string name="lines_error">No s\'han pogut carregar les línies de la xarxa.</string>
     <string name="line_number_label">L%1$s</string>
     <string name="home_coming_soon">PROPERAMENT</string>
 
@@ -126,4 +127,15 @@
     <string name="incidencias_affected_lines">Línies afectades: %1$s</string>
     <string name="incidencia_expanded">Avís expandit</string>
     <string name="incidencia_collapsed">Avís contret</string>
+
+    <!-- Station selector headers (Valencian; es keeps the board-style
+         Spanish used by real Metrovalencia panels) -->
+    <string name="header_favorite_stations">★ PREFERIDES</string>
+    <string name="header_recent_stations">RECENTS</string>
+    <string name="header_all_stations">TOTES</string>
+
+    <!-- Theme display names -->
+    <string name="theme_amber">Ambre</string>
+    <string name="theme_green">Verd</string>
+    <string name="theme_blue">Blau</string>
 </resources>
