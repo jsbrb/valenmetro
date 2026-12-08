@@ -29,8 +29,20 @@ import kotlinx.coroutines.withContext
  */
 class LinesActivity : AppCompatActivity() {
 
+    companion object {
+        /**
+         * Test seam: replaces the GTFS catalog build when set. Production
+         * leaves it null; tests inject a failing loader to exercise the
+         * graceful-degradation path (previously an uncaught coroutine crash).
+         */
+        @Volatile
+        @androidx.annotation.VisibleForTesting
+        var catalogOverride: ((android.content.Context) -> List<LineInfo>)? = null
+    }
+
     private lateinit var list: ListView
     private lateinit var loading: ProgressBar
+    private lateinit var errorView: TextView
 
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(LocaleHelper.wrap(newBase))
@@ -44,26 +56,37 @@ class LinesActivity : AppCompatActivity() {
 
         list = findViewById(R.id.linesList)
         loading = findViewById(R.id.linesLoading)
+        errorView = findViewById(R.id.linesError)
 
         findViewById<TextView>(R.id.linesBackButton).setOnClickListener { finish() }
 
         lifecycleScope.launch {
-            val catalog = withContext(Dispatchers.IO) {
-                val context = applicationContext
-                LineCatalog.build(
-                    routes = GtfsParser.parseRoutes(context),
-                    trips = GtfsParser.parseTrips(context),
-                    stopTimesByTrip = GtfsParser.parseStopTimesByTrip(context),
-                    stops = GtfsParser.parseStops(context)
-                )
-            }
-            loading.visibility = View.GONE
-            list.adapter = LinesAdapter(catalog)
-            list.setOnItemClickListener { _, _, position, _ ->
-                startActivity(
-                    Intent(this@LinesActivity, LineDetailActivity::class.java)
-                        .putExtra(LineDetailActivity.EXTRA_LINE_NUMBER, catalog[position].number)
-                )
+            try {
+                val catalog = withContext(Dispatchers.IO) {
+                    val context = applicationContext
+                    catalogOverride?.invoke(context) ?: LineCatalog.build(
+                        routes = GtfsParser.parseRoutes(context),
+                        trips = GtfsParser.parseTrips(context),
+                        stopTimesByTrip = GtfsParser.parseStopTimesByTrip(context),
+                        stops = GtfsParser.parseStops(context)
+                    )
+                }
+                loading.visibility = View.GONE
+                list.adapter = LinesAdapter(catalog)
+                list.setOnItemClickListener { _, _, position, _ ->
+                    startActivity(
+                        Intent(this@LinesActivity, LineDetailActivity::class.java)
+                            .putExtra(LineDetailActivity.EXTRA_LINE_NUMBER, catalog[position].number)
+                    )
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Graceful degradation (same contract as the nearest-station
+                // and planner screens): a catalog build failure shows the
+                // error state instead of crashing the process.
+                loading.visibility = View.GONE
+                errorView.visibility = View.VISIBLE
             }
         }
 
@@ -72,6 +95,13 @@ class LinesActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+
+        // Language changed in Settings while we were paused → recreate so
+        // attachBaseContext re-wraps every resource in the new locale.
+        if (LocaleHelper.needsUpdate(this)) {
+            recreate()
+            return
+        }
 
         // Theme may have changed in Settings while we were paused → re-apply
         // fresh colors (applyTheme is idempotent over this screen's views).

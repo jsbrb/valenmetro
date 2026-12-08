@@ -73,6 +73,7 @@
     <string name="home_option_lines">VER LÍNEAS</string>
     <string name="home_option_lines_desc">Recorrido y paradas de cada línea</string>
     <string name="lines_title">LÍNEAS</string>
+    <string name="lines_error">No se pudieron cargar las líneas de la red.</string>
     <string name="line_number_label">L%1$s</string>
     <string name="home_coming_soon">PRÓXIMAMENTE</string>
 

@@ -43,6 +43,19 @@
         android:indeterminate="true"
         android:visibility="gone" />
 
+    <!-- Error state (catalog load failure): hidden unless loading throws -->
+    <TextView
+        android:id="@+id/linesError"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:fontFamily="monospace"
+        android:textColor="@color/amber"
+        android:textSize="16sp"
+        android:text="@string/lines_error"
+        android:visibility="gone" />
+
     <!-- Back button -->
     <TextView
         android:id="@+id/linesBackButton"
