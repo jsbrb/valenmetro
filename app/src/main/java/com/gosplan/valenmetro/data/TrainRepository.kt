@@ -1,6 +1,7 @@
 package com.gosplan.valenmetro.data
 
 import com.gosplan.valenmetro.data.datasource.TrainDataSource
+import com.gosplan.valenmetro.data.datasource.TrainPredictionSource
 import com.gosplan.valenmetro.model.Stop
 import com.gosplan.valenmetro.model.TrainResult
 import kotlinx.coroutines.CancellationException
@@ -17,12 +18,13 @@ import kotlinx.coroutines.CancellationException
  * When [remote] is null (feature flag off), the repository behaves identically
  * to the pre-integration app: pure GTFS, zero network calls.
  *
- * @param remote Online-first data source, or null when the MetroAPI feature
- *               flag is disabled.
- * @param local  Offline GTFS fallback data source.
+ * @param remote Online-first predictions source, or null when the MetroAPI
+ *               feature flag is disabled. Only the prediction role is needed
+ *               here — the station directory always comes from [local].
+ * @param local  Offline GTFS fallback data source (full directory + predictions).
  */
 class TrainRepository(
-    private val remote: TrainDataSource?,
+    private val remote: TrainPredictionSource?,
     private val local: TrainDataSource
 ) {
 

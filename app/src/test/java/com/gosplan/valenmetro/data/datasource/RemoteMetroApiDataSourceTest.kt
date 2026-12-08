@@ -175,10 +175,8 @@ class RemoteMetroApiDataSourceTest {
         assertThat(caught).isInstanceOf(MetroApiError.HttpError::class.java)
     }
 
-    // ─── getStops ─────────────────────────────────────────────────────────
-
-    @Test
-    fun `getStops returns empty list`() = runTest {
-        assertThat(dataSource.getStops()).isEmpty()
-    }
+    // NOTE: the old `getStops returns empty list` test was removed with the
+    // ISP split — RemoteMetroApiDataSource now implements only
+    // TrainPredictionSource, so "remote is not a station directory" is
+    // enforced by the type system instead of a runtime stub + test.
 }
