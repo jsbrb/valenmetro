@@ -10,7 +10,7 @@ pueda recuperarse independientemente del ordenador desde el que se
 trabaje o de cualquier sistema de memoria externo.
 
 No sustituye a `CHANGELOG.md` (historial de versiones) ni a la
-documentación de la fuente de datos externa (`docs_propios/`). Registra
+documentación interna del maintainer (no versionada). Registra
 el **porqué** y el razonamiento técnico de las modificaciones que se
 consideren dignas de conservar.
 
@@ -139,8 +139,8 @@ No existía ningún filtro temático. La investigación reveló tres cosas:
    `fix/incidencia-text-not-displayed` (otra máquina) ya había
    implementado un filtro con reglas N1-N4, pero nunca llegó a este repo
    y el bug volvió.
-2. **El doc `docs_propios/analisis-api-incidencias.md` estaba
-   desactualizado**: afirmaba que `ai_classification` era siempre `null`,
+ 2. **El doc interno de análisis de la API (no versionado) estaba
+    desactualizado**: afirmaba que `ai_classification` era siempre `null`,
    pero una verificación en vivo demostró que **ya está poblado para las
    alertas meteorológicas** (2 de 7 incidencias: las dos NARANJA).
 3. **`ai_classification` no es 100% consistente**: la weather AMARILLO y
@@ -222,7 +222,7 @@ la excepción RED.
 
 - **`ai_classification` YA NO es siempre null**: 2/7 incidencias lo
   traen poblado (las meteorológicas NARANJA). El doc
-  `docs_propios/analisis-api-incidencias.md` está **desactualizado** en
+  interno de análisis de la API (no versionado) está **desactualizado** en
   este punto (fila del campo + hallazgo #4) y debería corregirse. La
   próxima vez que aparezca un claim de «campo X siempre null», verificar
   en vivo antes de creerlo.

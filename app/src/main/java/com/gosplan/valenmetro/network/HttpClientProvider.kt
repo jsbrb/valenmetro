@@ -22,9 +22,10 @@ import kotlinx.serialization.json.Json
  * Application User-Agent sent with every MetroAPI request.
  *
  * Format: `appName/version (platform; contact=email)` per the spec.
- * The MetroAPI enforces this header — requests without it are rejected.
+ * The app name matches the product (ValenMetro); verified against the
+ * live API that the server accepts any well-formed User-Agent.
  */
-private val USER_AGENT = "MetroLiveTorrent/${BuildConfig.VERSION_NAME} (Android; contact=dev@thenorthcode.es)"
+private val USER_AGENT = "ValenMetro/${BuildConfig.VERSION_NAME} (Android; contact=dev@thenorthcode.es)"
 
 /**
  * Creates and configures the single Ktor [HttpClient] used for all MetroAPI
