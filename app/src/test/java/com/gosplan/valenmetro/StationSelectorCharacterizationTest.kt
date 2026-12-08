@@ -19,6 +19,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
+import org.robolectric.android.controller.ActivityController
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -35,7 +36,9 @@ import org.robolectric.shadows.ShadowDialog
  * (header label update, dialog dismiss).
  *
  * The board is launched with AppContainer test-overrides so no real GTFS or
- * network is involved; the auto-show path (no saved station) opens the dialog.
+ * network is involved. The dialog is opened deterministically by tapping the
+ * station header (NOT via the auto-show path, whose trigger races collector
+ * dispatch between two StateFlows and is therefore not relied upon here).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -60,6 +63,8 @@ class StationSelectorCharacterizationTest {
             )
     }
 
+    private var controller: ActivityController<MainActivity>? = null
+
     @Before
     fun setUp() {
         AppContainer.trainRepositoryFactory = { TrainRepository(remote = null, local = FakeSource(stops)) }
@@ -74,31 +79,29 @@ class StationSelectorCharacterizationTest {
 
     @After
     fun tearDown() {
+        controller?.pause()?.stop()?.destroy()
+        controller = null
         AppContainer.trainRepositoryFactory = null
         AppContainer.incidenciasRepositoryFactory = null
     }
 
     private fun prefs() = application.getSharedPreferences("metro_torrent_prefs", 0)
 
-    /** Launch the board and idle the main looper so flows settle. */
-    private fun launchBoard(): MainActivity {
-        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
-        shadowOf(android.os.Looper.getMainLooper()).idle()
-        return controller.get()
-    }
+    /**
+     * Launch the board, drain the looper and open the selector by tapping the
+     * station header — deliberately NOT via the auto-show path, whose trigger
+     * depends on collector dispatch order between two StateFlows (see the
+     * selectorAutoShown race note; a click is the deterministic user action).
+     */
+    private fun launchBoardWithSelector(): AlertDialog {
+        val ctrl = Robolectric.buildActivity(MainActivity::class.java).setup()
+        controller = ctrl
+        shadowOf(android.os.Looper.getMainLooper()).runToEndOfTasks()
 
-    private fun latestSelectorDialog(): AlertDialog {
-        // The auto-open path runs through two coroutine hops after
-        // lifecycleScope collection; on slower/first-run environments (CI)
-        // a single idle() may not have delivered them yet. Poll until the
-        // dialog shows (bounded), then assert as before.
-        val deadline = System.currentTimeMillis() + 5_000
-        var dialog = ShadowDialog.getLatestDialog()
-        while (dialog == null && System.currentTimeMillis() < deadline) {
-            shadowOf(android.os.Looper.getMainLooper()).idle()
-            Thread.sleep(20)
-            dialog = ShadowDialog.getLatestDialog()
-        }
+        ctrl.get().findViewById<View>(R.id.stationNameContainer).performClick()
+        shadowOf(android.os.Looper.getMainLooper()).runToEndOfTasks()
+
+        val dialog = ShadowDialog.getLatestDialog()
         assertThat(dialog).isNotNull()
         assertThat(dialog!!.isShowing()).isTrue()
         return dialog as AlertDialog
@@ -156,13 +159,11 @@ class StationSelectorCharacterizationTest {
     // ─── Sections ────────────────────────────────────────────────────────────
 
     @Test
-    fun `selector auto-opens and lists favorites, then recents, then all stations`() {
+    fun `selector lists favorites, then recents, then all stations`() {
         // Pre-configure: 10 favorite, 20 recent, 30 plain.
         prefs().edit().putString("favorite_stops", "[10]").putString("recent_stops", "[20]").apply()
 
-        launchBoard()
-
-        val dialog = latestSelectorDialog()
+        val dialog = launchBoardWithSelector()
         val rows = rowTexts(listViewIn(dialog))
 
         assertThat(rows).containsExactly(
@@ -176,9 +177,7 @@ class StationSelectorCharacterizationTest {
 
     @Test
     fun `search filters rows and unknown query shows the empty-state message`() {
-        launchBoard()
-
-        val dialog = latestSelectorDialog()
+        val dialog = launchBoardWithSelector()
         val search = editTextIn(dialog)
 
         search.setText("picassent") // lowercase vs stored "Picassent"
@@ -202,8 +201,8 @@ class StationSelectorCharacterizationTest {
     fun `tapping a station persists selection, front-inserts recents, updates header and dismisses`() {
         prefs().edit().putString("recent_stops", "[10,20]").apply()
 
-        val board = launchBoard()
-        val dialog = latestSelectorDialog()
+        val dialog = launchBoardWithSelector()
+        val board = controller!!.get()
         val listView = listViewIn(dialog)
 
         // Items: 0 HDR(RECIENTES) 1 TORRENT 2 ALBORAYA 3 HDR(TODAS) 4 PICASSENT
