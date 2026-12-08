@@ -28,6 +28,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.gosplan.valenmetro.data.StationSelectionStore
 import com.gosplan.valenmetro.data.incidencias.IncidenciasDisplay
 import com.gosplan.valenmetro.data.incidencias.buildIncidenciaDisplayText
 import com.gosplan.valenmetro.model.ErrorReason
@@ -480,8 +481,8 @@ class MainActivity : AppCompatActivity() {
 
         val currentStopId = viewModel.selectedStopId.value
         val colors = themeColors
-        var favorites = getFavoriteStops()
-        val recents = getRecentStops()
+        var favorites = selectionStore.getFavoriteStops()
+        val recents = selectionStore.getRecentStops()
 
         // Build ordered list with section headers
         val favoriteStops = stops.filter { it.id in favorites }
@@ -591,8 +592,8 @@ class MainActivity : AppCompatActivity() {
 
                         // Star click: toggle favorite
                         starButton.setOnClickListener {
-                            toggleFavoriteStop(item.stop.id)
-                            favorites = getFavoriteStops()
+                            selectionStore.toggleFavoriteStop(item.stop.id)
+                            favorites = selectionStore.getFavoriteStops()
                             // Refresh the list
                             val query = searchField.text.toString()
                             filteredItems.clear()
@@ -676,7 +677,7 @@ class MainActivity : AppCompatActivity() {
                 stationName.text = selected.name.uppercase()
 
                 // Add to recents
-                addRecentStop(selected.id)
+                selectionStore.addRecentStop(selected.id)
 
                 // Persist selection so it survives app restart
                 getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
@@ -1051,57 +1052,10 @@ class MainActivity : AppCompatActivity() {
 
     // ── Recents and Favorites ──────────────────────────────────────────
 
-    private fun getRecentStops(): List<Int> {
-        val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
-        val recentsJson = prefs.getString("recent_stops", "[]") ?: "[]"
-        return try {
-            val jsonArray = org.json.JSONArray(recentsJson)
-            (0 until jsonArray.length()).map { jsonArray.getInt(it) }
-        } catch (e: Exception) {
-            emptyList()
-        }
-    }
-
-    private fun addRecentStop(stopId: Int) {
-        val recents = getRecentStops().toMutableList()
-        recents.remove(stopId) // Remove if already exists
-        recents.add(0, stopId) // Add to front
-        val limitedRecents = recents.take(5) // Keep only last 5
-
-        val jsonArray = org.json.JSONArray()
-        limitedRecents.forEach { jsonArray.put(it) }
-
-        getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
-            .edit()
-            .putString("recent_stops", jsonArray.toString())
-            .apply()
-    }
-
-    private fun getFavoriteStops(): Set<Int> {
-        val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
-        val favoritesJson = prefs.getString("favorite_stops", "[]") ?: "[]"
-        return try {
-            val jsonArray = org.json.JSONArray(favoritesJson)
-            (0 until jsonArray.length()).map { jsonArray.getInt(it) }.toSet()
-        } catch (e: Exception) {
-            emptySet()
-        }
-    }
-
-    private fun toggleFavoriteStop(stopId: Int) {
-        val favorites = getFavoriteStops().toMutableSet()
-        if (stopId in favorites) {
-            favorites.remove(stopId)
-        } else {
-            favorites.add(stopId)
-        }
-
-        val jsonArray = org.json.JSONArray()
-        favorites.forEach { jsonArray.put(it) }
-
-        getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
-            .edit()
-            .putString("favorite_stops", jsonArray.toString())
-            .apply()
+    // Logic lives in StationSelectionStore (JVM-tested); same prefs file,
+    // same keys and format — the store is a pure extraction of the previous
+    // private functions of this activity.
+    private val selectionStore by lazy {
+        StationSelectionStore(getSharedPreferences(PREFS_NAME, MODE_PRIVATE))
     }
 }
