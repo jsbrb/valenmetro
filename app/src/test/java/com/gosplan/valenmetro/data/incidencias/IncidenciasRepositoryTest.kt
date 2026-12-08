@@ -18,6 +18,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
@@ -89,6 +90,26 @@ class IncidenciasRepositoryTest {
     }
 
     // ─── Cache expired, V2 succeeds ───────────────────────────────────────
+
+    @Test
+    fun `cancellation during V2 call propagates without parse fallback or cache write`() = runTest {
+        // Regression lock for the safeApiCall contract: plain runCatching would
+        // swallow cancellation, fall to the parse endpoint and resurrect work.
+        every { cache.isExpired() } returns true
+        coEvery { api.getIncidenciasV2() } throws CancellationException("scope cancelled")
+
+        val repo = IncidenciasRepository(api, cache)
+        var caught: Throwable? = null
+        try {
+            repo.getIncidencias(setOf("1"))
+        } catch (e: Throwable) {
+            caught = e
+        }
+
+        assertThat(caught).isInstanceOf(CancellationException::class.java)
+        coVerify(exactly = 0) { api.getIncidenciasParse() }
+        verify(exactly = 0) { cache.save(any()) }
+    }
 
     @Test
     fun `cache expired V2 succeeds returns V2 data and caches it`() = runTest {
