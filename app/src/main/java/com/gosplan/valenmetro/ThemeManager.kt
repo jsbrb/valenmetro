@@ -2,6 +2,7 @@ package com.gosplan.valenmetro
 
 import android.content.Context
 import android.graphics.Color
+import androidx.annotation.StringRes
 
 /**
  * Manages color themes for the retro LED display.
@@ -14,10 +15,12 @@ object ThemeManager {
     // Value frozen in SettingsManager (persisted-data contract).
     private const val PREFS_NAME = SettingsManager.PREFS_NAME
 
-    enum class Theme(val key: String, val displayName: String) {
-        AMBER("amber", "Ámbar"),
-        GREEN("green", "Verde"),
-        BLUE("blue", "Azul")
+    // UI labels live in strings.xml (extracted from this enum; displayed values
+    // unchanged). Resolution needs a Context, so the enum carries the resource id.
+    enum class Theme(val key: String, @StringRes val labelRes: Int) {
+        AMBER("amber", R.string.theme_amber),
+        GREEN("green", R.string.theme_green),
+        BLUE("blue", R.string.theme_blue)
     }
 
     data class ThemeColors(

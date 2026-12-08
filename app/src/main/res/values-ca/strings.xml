@@ -126,4 +126,16 @@
     <string name="incidencias_affected_lines">Línies afectades: %1$s</string>
     <string name="incidencia_expanded">Avís expandit</string>
     <string name="incidencia_collapsed">Avís contret</string>
+
+    <!-- Station selector headers (identical to es on purpose: extraction step
+         keeps current on-screen text; Valencian translation is a separate,
+         owner-approved decision). -->
+    <string name="header_favorite_stations">★ FAVORITAS</string>
+    <string name="header_recent_stations">RECIENTES</string>
+    <string name="header_all_stations">TODAS</string>
+
+    <!-- Theme display names (same rationale: no visible change in this step) -->
+    <string name="theme_amber">Ámbar</string>
+    <string name="theme_green">Verde</string>
+    <string name="theme_blue">Azul</string>
 </resources>

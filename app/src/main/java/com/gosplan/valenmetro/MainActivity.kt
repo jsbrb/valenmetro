@@ -527,7 +527,7 @@ class MainActivity : AppCompatActivity() {
                 favoriteStops.filter { normalizeAccents(it.name).contains(normalizedQuery, ignoreCase = true) }
             }
             if (filteredFavorites.isNotEmpty()) {
-                items.add(SelectorItem.Header("★ FAVORITAS"))
+                items.add(SelectorItem.Header(getString(R.string.header_favorite_stations)))
                 filteredFavorites.forEach { items.add(SelectorItem.Station(it)) }
             }
 
@@ -538,7 +538,7 @@ class MainActivity : AppCompatActivity() {
                 recentStops.filter { normalizeAccents(it.name).contains(normalizedQuery, ignoreCase = true) }
             }
             if (filteredRecents.isNotEmpty()) {
-                items.add(SelectorItem.Header("RECIENTES"))
+                items.add(SelectorItem.Header(getString(R.string.header_recent_stations)))
                 filteredRecents.forEach { items.add(SelectorItem.Station(it)) }
             }
 
@@ -549,7 +549,7 @@ class MainActivity : AppCompatActivity() {
                 otherStops.filter { normalizeAccents(it.name).contains(normalizedQuery, ignoreCase = true) }
             }
             if (filteredOthers.isNotEmpty()) {
-                items.add(SelectorItem.Header("TODAS"))
+                items.add(SelectorItem.Header(getString(R.string.header_all_stations)))
                 filteredOthers.forEach { items.add(SelectorItem.Station(it)) }
             }
         }

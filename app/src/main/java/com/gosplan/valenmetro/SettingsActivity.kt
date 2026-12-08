@@ -110,7 +110,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun updateCurrentThemeDisplay() {
         val currentTheme = ThemeManager.getCurrentTheme(this)
         val themeDisplay = findViewById<TextView>(R.id.currentTheme)
-        themeDisplay.text = currentTheme.displayName
+        themeDisplay.text = getString(currentTheme.labelRes)
     }
 
     private fun setupArrivalTimeSwitch() {
@@ -135,7 +135,8 @@ class SettingsActivity : AppCompatActivity() {
         ThemeManager.Theme.values().forEach { theme ->
             val themeColors = ThemeManager.getColorsForTheme(theme)
             val isSelected = theme == currentTheme
-            val label = if (isSelected) "● ${theme.displayName}" else "  ${theme.displayName}"
+            val name = getString(theme.labelRes)
+            val label = if (isSelected) "● $name" else "  $name"
 
             val optionView = TextView(this).apply {
                 text = label

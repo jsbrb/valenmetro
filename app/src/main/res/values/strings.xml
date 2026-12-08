@@ -126,4 +126,14 @@
     <string name="incidencias_affected_lines">Líneas afectadas: %1$s</string>
     <string name="incidencia_expanded">Aviso expandido</string>
     <string name="incidencia_collapsed">Aviso contraído</string>
+
+    <!-- Station selector headers (extracted from MainActivity, values unchanged) -->
+    <string name="header_favorite_stations">★ FAVORITAS</string>
+    <string name="header_recent_stations">RECIENTES</string>
+    <string name="header_all_stations">TODAS</string>
+
+    <!-- Theme display names (extracted from ThemeManager, values unchanged) -->
+    <string name="theme_amber">Ámbar</string>
+    <string name="theme_green">Verde</string>
+    <string name="theme_blue">Azul</string>
 </resources>
