@@ -12,8 +12,7 @@ import android.widget.ListView
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
+import com.gosplan.valenmetro.ui.applySystemBarInsetsPadding
 import androidx.lifecycle.lifecycleScope
 import com.gosplan.valenmetro.location.LocationProvider
 import com.gosplan.valenmetro.location.MapsDeepLink
@@ -69,13 +68,7 @@ class NearestStationActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_nearest_station)
 
-        ViewCompat.setOnApplyWindowInsetsListener(
-            window.decorView.findViewById(android.R.id.content)
-        ) { view, windowInsets ->
-            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.setPadding(insets.left, insets.top, insets.right, insets.bottom)
-            WindowInsetsCompat.CONSUMED
-        }
+        applySystemBarInsetsPadding()
 
         applyTheme()
 
@@ -213,6 +206,13 @@ class NearestStationActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+
+        // Language changed in Settings while we were paused → recreate so
+        // attachBaseContext re-wraps every resource in the new locale.
+        if (LocaleHelper.needsUpdate(this)) {
+            recreate()
+            return
+        }
 
         // Theme may have changed in Settings while we were paused → re-apply
         // fresh colors (applyTheme is idempotent over this screen's views).

@@ -110,6 +110,9 @@ class MainViewModel(
 
         private const val MAX_TRAINS = 10
 
+        /** Minimum interval between pull-to-refresh executions. */
+        private const val MANUAL_REFRESH_THROTTLE_MS = 5_000L
+
         /**
          * Fetch window while a trip filter is active: the board keeps only
          * trains of one line+direction, so it needs a wider window to still
@@ -318,7 +321,6 @@ class MainViewModel(
      * @return true if refresh was executed, false if throttled.
      */
     private var lastManualRefreshMs = 0L
-    private val MANUAL_REFRESH_THROTTLE_MS = 5_000L
 
     suspend fun refresh(): Boolean {
         val now = System.currentTimeMillis()

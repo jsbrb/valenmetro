@@ -26,8 +26,9 @@
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:paddingStart="12dp"
-        android:ellipsize="end"
-        android:maxLines="1" />
+        android:singleLine="true"
+        android:ellipsize="marquee"
+        android:marqueeRepeatLimit="marquee_forever" />
 
     <!-- Arrival time (HH:mm) — hidden by default, controlled by settings -->
     <TextView

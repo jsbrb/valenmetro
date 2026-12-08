@@ -1,5 +1,4 @@
 import java.util.Properties
-import java.io.FileInputStream
 
 plugins {
     id("com.android.application")
@@ -10,14 +9,14 @@ plugins {
 val keystoreProperties = Properties().apply {
     val file = rootProject.file("keystore.properties")
     if (file.exists()) {
-        load(FileInputStream(file))
+        file.inputStream().use { load(it) }
     }
 }
 
 val localProperties = Properties().apply {
     val file = rootProject.file("local.properties")
     if (file.exists()) {
-        load(FileInputStream(file))
+        file.inputStream().use { load(it) }
     }
 }
 
@@ -38,8 +37,8 @@ android {
         applicationId = "com.gosplan.valenmetro"
         minSdk = 26
         targetSdk = 36
-        versionCode = 18
-        versionName = "2.6.0"
+        versionCode = 19
+        versionName = "2.7.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -129,6 +128,7 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3")
     testImplementation("org.robolectric:robolectric:4.11.1")
     testImplementation("androidx.test:core:1.5.0")
+    testImplementation("io.ktor:ktor-client-mock:2.3.13")
 
     // Instrumented testing (Espresso UI tests)
     androidTestImplementation("androidx.test.ext:junit:1.1.5")

@@ -30,9 +30,6 @@ data class TripLeg(
         get() = headsignCounts.entries.maxWithOrNull(
             compareBy({ it.value }, { it.key })
         )?.key
-
-    /** Number of transfers AFTER this leg (informational for UI). */
-    fun endsAt(stopId: Int): Boolean = toStopId == stopId
 }
 
 /**
@@ -155,7 +152,10 @@ class RoutePlanner(
             }
         }
 
-        return RouteResult(legs, dist[end]?.toInt() ?: legs.sumOf { it.seconds })
+        // `end` was settled through the dist-populating relax loop above,
+        // so its distance entry always exists (the old `?:` fallback also
+        // ignored transfer penalties — it was dead and wrong-by-contract).
+        return RouteResult(legs, dist.getValue(end).toInt())
     }
 
     private fun mergeHeadsigns(

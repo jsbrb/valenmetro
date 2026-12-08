@@ -1,12 +1,14 @@
 package com.gosplan.valenmetro.location
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
 import android.os.Build
 import android.os.Looper
+import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
@@ -83,7 +85,17 @@ object LocationProvider {
 
     /** Best cached fix across providers, accepted only when fresh enough. */
     private fun freshestLastKnownWithin(lm: LocationManager): Location? =
-        bestLastKnown(lm)?.takeIf { acceptCachedFix(it.isMock, it.time, System.currentTimeMillis()) }
+        bestLastKnown(lm)?.takeIf { acceptCachedFix(it.mockFlag(), it.time, System.currentTimeMillis()) }
+
+    /**
+     * API-31+ exposes [Location.isMock]; the pre-31 equivalent is the
+     * (later deprecated) `isFromMockProvider()`. Direct `isMock` use would
+     * throw NoSuchMethodError on minSdk 26–30 devices whenever a cached fix
+     * existed — real crash found by lint.
+     */
+    @Suppress("DEPRECATION")
+    private fun Location.mockFlag(): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) isMock else isFromMockProvider
 
     /**
      * Pure acceptance predicate for a cached fix. Mock fixes (developer/demo
@@ -103,7 +115,13 @@ object LocationProvider {
     fun isFreshFix(fixTimeMs: Long, nowMs: Long): Boolean =
         nowMs - fixTimeMs <= LAST_KNOWN_MAX_AGE_MS
 
-    /** One-shot location on API 30+, bounded by its own [timeoutMs]. */
+    /**
+     * One-shot location on API 30+, bounded by its own [timeoutMs].
+     * The only caller ([currentLocation]) branches on SDK_INT >= R, so
+     * [RequiresApi] is satisfied at every call site (lint tracks the guard
+     * through the annotation instead of across the private helper).
+     */
+    @RequiresApi(Build.VERSION_CODES.R)
     private suspend fun getCurrentLocation(
         context: Context,
         lm: LocationManager,
@@ -123,7 +141,16 @@ object LocationProvider {
         }
     }
 
-    /** Most recent fix across providers, or null when none was ever recorded. */
+    /**
+     * Most recent fix across providers, or null when none was ever recorded.
+     *
+     * [SuppressLint] justification: every caller runs only after
+     * [hasLocationPermission] returned true, and each provider read is wrapped
+     * in runCatching — a permission revoked between check and call surfaces as
+     * a caught SecurityException, never a crash (lint cannot see through
+     * runCatching).
+     */
+    @SuppressLint("MissingPermission")
     private fun bestLastKnown(lm: LocationManager): Location? =
         listOf(
             LocationManager.PASSIVE_PROVIDER,

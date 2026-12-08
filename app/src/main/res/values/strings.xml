@@ -73,6 +73,7 @@
     <string name="home_option_lines">VER LÍNEAS</string>
     <string name="home_option_lines_desc">Recorrido y paradas de cada línea</string>
     <string name="lines_title">LÍNEAS</string>
+    <string name="lines_error">No se pudieron cargar las líneas de la red.</string>
     <string name="line_number_label">L%1$s</string>
     <string name="home_coming_soon">PRÓXIMAMENTE</string>
 
@@ -126,4 +127,14 @@
     <string name="incidencias_affected_lines">Líneas afectadas: %1$s</string>
     <string name="incidencia_expanded">Aviso expandido</string>
     <string name="incidencia_collapsed">Aviso contraído</string>
+
+    <!-- Station selector headers (extracted from MainActivity, values unchanged) -->
+    <string name="header_favorite_stations">★ FAVORITAS</string>
+    <string name="header_recent_stations">RECIENTES</string>
+    <string name="header_all_stations">TODAS</string>
+
+    <!-- Theme display names (extracted from ThemeManager, values unchanged) -->
+    <string name="theme_amber">Ámbar</string>
+    <string name="theme_green">Verde</string>
+    <string name="theme_blue">Azul</string>
 </resources>
