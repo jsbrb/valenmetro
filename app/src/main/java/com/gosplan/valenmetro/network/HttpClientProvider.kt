@@ -15,16 +15,15 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
-import kotlinx.serialization.ExperimentalSerializationApi
-import kotlinx.serialization.json.Json
 
 /**
  * Application User-Agent sent with every MetroAPI request.
  *
  * Format: `appName/version (platform; contact=email)` per the spec.
- * The MetroAPI enforces this header — requests without it are rejected.
+ * The app name matches the product (ValenMetro); verified against the
+ * live API that the server accepts any well-formed User-Agent.
  */
-private val USER_AGENT = "MetroLiveTorrent/${BuildConfig.VERSION_NAME} (Android; contact=dev@thenorthcode.es)"
+private val USER_AGENT = "ValenMetro/${BuildConfig.VERSION_NAME} (Android; contact=dev@thenorthcode.es)"
 
 /**
  * Creates and configures the single Ktor [HttpClient] used for all MetroAPI
@@ -45,26 +44,17 @@ private val USER_AGENT = "MetroLiveTorrent/${BuildConfig.VERSION_NAME} (Android;
  *
  * ## Lenient JSON parsing
  *
- * The JSON config sets:
- * - `ignoreUnknownKeys = true` — extra fields from API additions are skipped
- * - `isLenient = true` — tolerates non-spec JSON quirks
- * - `coerceInputValues = true` — invalid enum values fall back to defaults
- * - `explicitNulls = false` — null fields omitted when encoding (cleaner cache)
+ * Uses the shared [appJson] policy (single source of truth for
+ * ignoreUnknownKeys / isLenient / coerceInputValues / explicitNulls).
  *
  * @return A configured [HttpClient]. The caller is responsible for its
  *         lifecycle (closing when the app shuts down — typically never for a
  *         process-scoped singleton).
  */
-@OptIn(ExperimentalSerializationApi::class)
 fun createMetroApiClient(): HttpClient = HttpClient(OkHttp) {
 
     install(ContentNegotiation) {
-        json(Json {
-            ignoreUnknownKeys = true
-            isLenient = true
-            coerceInputValues = true
-            explicitNulls = false
-        })
+        json(appJson)
     }
 
     install(HttpTimeout) {

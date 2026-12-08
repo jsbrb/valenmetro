@@ -10,7 +10,6 @@ import com.gosplan.valenmetro.model.Train
 import com.gosplan.valenmetro.model.TrainResult
 import com.gosplan.valenmetro.model.Trip
 import com.gosplan.valenmetro.parser.GtfsParser
-import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 /**
@@ -25,8 +24,22 @@ import java.time.format.DateTimeFormatter
  * to cache).
  *
  * @param context Android context used to access bundled assets/gtfs/ files.
+ * @param clock   Epoch-millis time source, injectable for deterministic tests.
+ *                Defaults to the wall clock; the production behavior is
+ *                unchanged (same system default zone as the previous
+ *                `LocalDate.now()` / `Calendar.getInstance()` pair, but read
+ *                once per query instead of twice — removing a midnight-crossing
+ *                micro-race between date and time-of-day).
  */
-class LocalGtfsDataSource(private val context: Context) : TrainDataSource {
+class LocalGtfsDataSource(
+    private val context: Context,
+    private val clock: () -> Long = System::currentTimeMillis
+) : TrainDataSource {
+
+    companion object {
+        /** GTFS calendar date format (yyyyMMdd). */
+        private val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd")
+    }
 
     private var routes: Map<String, Route> = emptyMap()
     private var trips: Map<String, Trip> = emptyMap()
@@ -95,9 +108,10 @@ class LocalGtfsDataSource(private val context: Context) : TrainDataSource {
             return TrainResult.Error("GTFS data not loaded", ErrorReason.NETWORK_ERROR)
         }
 
-        val today = LocalDate.now()
-        val todayStr = today.format(DateTimeFormatter.ofPattern("yyyyMMdd"))
-        val nowSeconds = currentSecondsSinceMidnight()
+        val now = java.time.Instant.ofEpochMilli(clock())
+            .atZone(java.time.ZoneId.systemDefault())
+        val todayStr = now.toLocalDate().format(DATE_FORMAT)
+        val nowSeconds = now.toLocalTime().toSecondOfDay()
 
         // Step 0: Check if GTFS data has expired (today > last date in calendar_dates)
         val maxDate = calendarDates.maxOfOrNull { it.date }
@@ -167,15 +181,5 @@ class LocalGtfsDataSource(private val context: Context) : TrainDataSource {
         } else {
             TrainResult.Scheduled(trains)
         }
-    }
-
-    /**
-     * Returns current time as seconds since midnight.
-     */
-    private fun currentSecondsSinceMidnight(): Int {
-        val now = java.util.Calendar.getInstance()
-        return now.get(java.util.Calendar.HOUR_OF_DAY) * 3600 +
-                now.get(java.util.Calendar.MINUTE) * 60 +
-                now.get(java.util.Calendar.SECOND)
     }
 }

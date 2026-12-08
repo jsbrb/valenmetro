@@ -2,6 +2,7 @@ package com.gosplan.valenmetro.network.dto
 
 import com.gosplan.valenmetro.model.AiClassification
 import com.gosplan.valenmetro.model.Incidencia
+import com.gosplan.valenmetro.model.Train
 
 /**
  * DTO-to-domain mapper extensions for MetroAPI data transfer objects.
@@ -32,8 +33,8 @@ import com.gosplan.valenmetro.model.Incidencia
  * - [routeColor][Train.routeColor] is empty — real-time data carries no color;
  *   the UI layer resolves it from GTFS routes.
  */
-fun PrevisionDto.toTrain(): com.gosplan.valenmetro.model.Train =
-    com.gosplan.valenmetro.model.Train(
+fun PrevisionDto.toTrain(): Train =
+    Train(
         line = line.toString(),
         destination = destino,
         minutes = if (seconds > 0) seconds / 60 else 0,
@@ -45,13 +46,13 @@ fun PrevisionDto.toTrain(): com.gosplan.valenmetro.model.Train =
 /**
  * Converts a list of [PrevisionDto] into domain [Train]s, preserving order.
  */
-fun List<PrevisionDto>.toTrains(): List<com.gosplan.valenmetro.model.Train> =
+fun List<PrevisionDto>.toTrains(): List<Train> =
     map { it.toTrain() }
 
 /**
  * Convenience: extracts predictions from a [PrevisionResponseDto] as domain [Train]s.
  */
-fun PrevisionResponseDto.toTrains(): List<com.gosplan.valenmetro.model.Train> =
+fun PrevisionResponseDto.toTrains(): List<Train> =
     previsiones.toTrains()
 
 // ──────────────────────────────────────────────────────────────────────────
@@ -65,8 +66,9 @@ fun PrevisionResponseDto.toTrains(): List<com.gosplan.valenmetro.model.Train> =
  * event, falling back to the latest update if the start text is empty. This
  * ensures the UI always has a description to show.
  *
- * [aiClassification] is mapped for forward compatibility but is always null in
- * production — see Phase 0 discovery.
+ * [aiClassification] is mapped through: live verification (docs/TECHNICAL_CONTEXT.md)
+ * showed it is populated for SOME `/v2/incidencias` weather alerts and null
+ * elsewhere, so the mapper preserves whatever the API sends.
  */
 fun IncidenciaV2Dto.toIncidencia(): Incidencia = Incidencia(
     active = active,
@@ -95,7 +97,8 @@ fun IncidenciasV2ResponseDto.toIncidencias(): List<Incidencia> =
 /**
  * Converts [AiClassificationDto] into the domain [AiClassification].
  *
- * Always null in production today — mapped for forward compatibility only.
+ * Populated for some `/v2/incidencias` weather alerts; null for the rest —
+ * see the Phase 0 discovery notes revised in docs/TECHNICAL_CONTEXT.md.
  */
 fun AiClassificationDto.toAiClassification(): AiClassification = AiClassification(
     isIncident = isIncident,

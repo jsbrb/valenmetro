@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -82,8 +83,35 @@ class HomeActivityTest {
     fun `every home option is enabled`() {
         ActivityScenario.launch(HomeActivity::class.java).use { scenario ->
             scenario.onActivity { home ->
-                for (id in listOf(R.id.optionNearest, R.id.optionBoard, R.id.optionPlanner)) {
+                for (id in listOf(R.id.optionNearest, R.id.optionBoard, R.id.optionPlanner, R.id.optionLines)) {
                     assertThat(home.findViewById<android.widget.TextView>(id).isEnabled).isTrue()
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `every home option button carries the theme background color`() {
+        // Regression lock for the optionLines theming bug: launched under the
+        // GREEN theme, ALL four option buttons must be green — the buggy
+        // version left "Ver líneas" with the static amber from the style.
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.gosplan.valenmetro.ThemeManager.saveTheme(
+            context, com.gosplan.valenmetro.ThemeManager.Theme.GREEN
+        )
+
+        ActivityScenario.launch(HomeActivity::class.java).use { scenario ->
+            scenario.onActivity { home ->
+                val colors = com.gosplan.valenmetro.ThemeManager.getColors(home)
+                assertThat(colors.buttonBg)
+                    .isEqualTo(android.graphics.Color.parseColor("#00FF41"))
+                for (id in listOf(R.id.optionNearest, R.id.optionBoard, R.id.optionPlanner, R.id.optionLines)) {
+                    val button = home.findViewById<android.widget.TextView>(id)
+                    val background = button.background
+                    assertThat(background).isInstanceOf(android.graphics.drawable.ColorDrawable::class.java)
+                    assertThat(
+                        (background as android.graphics.drawable.ColorDrawable).color
+                    ).isEqualTo(colors.buttonBg)
                 }
             }
         }
@@ -116,5 +144,25 @@ class HomeActivityTest {
                 assertThat(version.text).isEqualTo("v" + BuildConfig.VERSION_NAME)
             }
         }
+    }
+
+    @Test
+    fun `home recreates itself when the stored language changed while paused`() {
+        // Regression lock for the language-propagation bug: changing the
+        // language in Settings and coming back must reload every string in
+        // the new locale — onResume has to notice the mismatch and recreate.
+        val controller = Robolectric.buildActivity(HomeActivity::class.java).setup()
+        val home = controller.get()
+
+        SettingsManager.setLanguage(home, SettingsManager.LANG_VALENCIAN)
+
+        controller.pause()
+        controller.resume()
+        // recreate() enqueues its work on the main looper.
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+
+        // The current instance must be torn down (recreate) so a fresh one
+        // re-runs attachBaseContext with the new locale.
+        assertThat(home.isDestroyed || home.isFinishing).isTrue()
     }
 }

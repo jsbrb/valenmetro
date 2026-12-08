@@ -8,9 +8,9 @@ import org.junit.Test
  *
  * The mapping was built by matching GTFS `stops.txt` against MetroAPI
  * `/metrodata/paradas` by exact lat/lon coordinate (both sources share
- * identical coordinates for the same physical station). Of 143 GTFS stops,
- * 141 have a MetroAPI counterpart; the two without one (GTFS 121 Amistat,
- * 122 Ayora) are asserted to resolve to null.
+ * identical coordinates for the same physical station). Of 144 GTFS stops,
+ * 141 have a MetroAPI counterpart; the three without one (GTFS 100 Fira
+ * València, 121 Amistat, 122 Ayora) are asserted to resolve to null.
  */
 class StopIdMapperTest {
 
@@ -58,11 +58,11 @@ class StopIdMapperTest {
     @Test
     fun `unmapped GTFS id returns null`() {
         // GTFS stops that exist but have NO MetroAPI counterpart
+        assertThat(StopIdMapper.toApiId(100)).isNull() // Fira València
         assertThat(StopIdMapper.toApiId(121)).isNull() // Amistat
         assertThat(StopIdMapper.toApiId(122)).isNull() // Ayora
         // Ids that do not exist in GTFS stops.txt at all
         assertThat(StopIdMapper.toApiId(999)).isNull()
-        assertThat(StopIdMapper.toApiId(100)).isNull() // gap: stops.txt jumps 99 → 102
         assertThat(StopIdMapper.toApiId(72)).isNull()  // gap: stops.txt jumps 71 → 73
         assertThat(StopIdMapper.toApiId(0)).isNull()
         assertThat(StopIdMapper.toApiId(-1)).isNull()
@@ -95,7 +95,7 @@ class StopIdMapperTest {
 
     @Test
     fun `mappedCount matches actual entry count`() {
-        // 141 of 143 GTFS stops have a MetroAPI counterpart (Ayora & Amistat do not)
+        // 141 of 144 GTFS stops have a counterpart (Fira València, Amistat & Ayora do not)
         assertThat(StopIdMapper.mappedCount).isEqualTo(141)
         assertThat(StopIdMapper.mappedCount).isEqualTo(allMappedGtfsIds.size)
     }

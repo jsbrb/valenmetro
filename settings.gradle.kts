@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "metro_torrent"
+rootProject.name = "valenmetro"
 include(":app")

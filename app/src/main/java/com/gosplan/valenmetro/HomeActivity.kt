@@ -7,16 +7,13 @@ import android.view.View
 import android.view.animation.AnimationUtils
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
+import com.gosplan.valenmetro.ui.applySystemBarInsetsPadding
+import com.gosplan.valenmetro.ui.areAnimationsEnabled
 
 /**
  * Home menu screen, opened from the departure board's MENÚ button. Presents
- * the app's three functions: nearest station, departure board, and trip planner.
- *
- * The two new features (nearest station, trip planner) are delivered in later
- * phases; until then their buttons render disabled with a "coming soon" label
- * so every intermediate release ships a coherent menu.
+ * the app's four functions: departure board, nearest station, trip planner,
+ * and view lines — all enabled and wired in [onCreate].
  *
  * Follows the same conventions as [InfoActivity]: retro LED styling, colors
  * applied programmatically via [ThemeManager], and locale applied before any
@@ -35,24 +32,13 @@ class HomeActivity : AppCompatActivity() {
         setContentView(R.layout.activity_home)
 
         // Handle system bar insets for SDK 35 edge-to-edge enforcement
-        ViewCompat.setOnApplyWindowInsetsListener(
-            window.decorView.findViewById(android.R.id.content)
-        ) { view, windowInsets ->
-            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.setPadding(insets.left, insets.top, insets.right, insets.bottom)
-            WindowInsetsCompat.CONSUMED
-        }
+        applySystemBarInsetsPadding()
 
         applyTheme()
 
         // Start subtle blink animation on personal message (if animations
         // enabled) — same treatment the departure board gives its footer.
-        val animationScale = android.provider.Settings.Global.getFloat(
-            contentResolver,
-            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
-            1f
-        )
-        if (animationScale > 0f) {
+        if (areAnimationsEnabled()) {
             findViewById<TextView>(R.id.homePersonalMessage)?.startAnimation(
                 AnimationUtils.loadAnimation(this, R.anim.blink)
             )
@@ -93,15 +79,23 @@ class HomeActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
 
+        // Language changed in Settings while we were paused → recreate so
+        // attachBaseContext re-wraps every resource in the new locale (the
+        // board's onResume has carried this contract since day one; the rest
+        // of the screens were missing it).
+        if (LocaleHelper.needsUpdate(this)) {
+            recreate()
+            return
+        }
+
         // Theme may have changed in Settings while we were paused → re-apply
         // fresh colors (applyTheme is idempotent over this screen's views).
         applyTheme()
     }
 
     /**
-     * Applies the current theme colors. Enabled option buttons use the theme
-     * button background (black text, like every button in the app); disabled
-     * ones keep the background but the alpha set in [onCreate] tones them down.
+     * Applies the current theme colors. Option buttons use the theme button
+     * background (black text, like every button in the app).
      */
     private fun applyTheme() {
         val colors = ThemeManager.getColors(this)
@@ -120,7 +114,7 @@ class HomeActivity : AppCompatActivity() {
         }
 
         listOf(
-            R.id.optionNearest, R.id.optionBoard, R.id.optionPlanner
+            R.id.optionNearest, R.id.optionBoard, R.id.optionPlanner, R.id.optionLines
         ).forEach { id ->
             findViewById<TextView>(id)?.let { option ->
                 option.setTextColor(Color.BLACK)

@@ -14,7 +14,8 @@ import java.time.format.DateTimeFormatter
  * ## Why this exists
  *
  * The `/incidencias/parse` fallback endpoint destroys all structured metadata
- * (see [WEATHER_NOISE_PATTERNS]), which makes misclassifications hard to
+ * (no `ai_classification`, no timestamps — see `network/dto/IncidenciasParseDto.kt`),
+ * which makes misclassifications hard to
  * diagnose from the UI alone. This logger records the raw incident fields and
  * the exact classification decision so a developer (or the user, on request)
  * can inspect what the classifier saw and why it hid/showed an incident.

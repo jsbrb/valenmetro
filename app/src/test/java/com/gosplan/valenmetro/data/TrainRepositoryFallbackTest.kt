@@ -7,6 +7,7 @@ import com.gosplan.valenmetro.model.TrainResult
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
@@ -114,6 +115,26 @@ class TrainRepositoryFallbackTest {
     }
 
     // ─── Scenario: Feature flag off (remote=null) → pure local ────────────
+
+    @Test
+    fun `remote cancellation propagates and must not fall back to local`() = runTest {
+        // Regression lock: swallowing CancellationException here would break
+        // structured concurrency (screen-recreation leaks of the old job).
+        coEvery { remote.getNextTrains(any(), any()) } throws
+            CancellationException("scope cancelled")
+        coEvery { local.getNextTrains(any(), any()) } returns TrainResult.Scheduled(sampleTrains)
+
+        val repo = TrainRepository(remote = remote, local = local)
+        var caught: Throwable? = null
+        try {
+            repo.getNextTrains(stopId = 70, limit = 10)
+        } catch (e: Throwable) {
+            caught = e
+        }
+
+        assertThat(caught).isInstanceOf(CancellationException::class.java)
+        coVerify(exactly = 0) { local.getNextTrains(any(), any()) }
+    }
 
     @Test
     fun `remote null uses local directly`() = runTest {

@@ -2,13 +2,17 @@ package com.gosplan.valenmetro.data.datasource
 
 import com.gosplan.valenmetro.data.StopIdMapper
 import com.gosplan.valenmetro.model.ErrorReason
-import com.gosplan.valenmetro.model.Stop
 import com.gosplan.valenmetro.model.TrainResult
 import com.gosplan.valenmetro.network.MetroApi
 import com.gosplan.valenmetro.network.dto.toTrains
 
 /**
- * Remote data source implementing [TrainDataSource] via the MetroAPI service.
+ * Remote data source implementing [TrainPredictionSource] via the MetroAPI service.
+ *
+ * Predictions ONLY: the remote API is not a station directory, so this class
+ * deliberately does NOT implement [StopDirectory] — [LocalGtfsDataSource] is
+ * the source of truth for stops and line metadata (it reads the full GTFS
+ * stops.txt).
  *
  * Implements the health-check gate pattern required by the spec:
  *
@@ -27,14 +31,7 @@ import com.gosplan.valenmetro.network.dto.toTrains
  */
 class RemoteMetroApiDataSource(
     private val api: MetroApi
-) : TrainDataSource {
-
-    /**
-     * Returns an empty list — the remote source does not provide a station
-     * directory. The [LocalGtfsDataSource] is the source of truth for the
-     * stop list (it reads the full GTFS stops.txt).
-     */
-    override suspend fun getStops(): List<Stop> = emptyList()
+) : TrainPredictionSource {
 
     /**
      * Fetches live train predictions for the given GTFS stop.
