@@ -43,9 +43,10 @@ import java.text.Normalizer
  * leg — line badge in the official line color, direction, stops and
  * minutes — plus a per-leg shortcut to the departure board.
  *
- * The board shortcut passes the future filtering contract (line +
- * headsigns + boarding stop) as intent extras; MainActivity consumes them
- * in T5. Until then it opens the board unfiltered.
+ * The board shortcut passes the trip-filter contract (line + headsigns +
+ * boarding stop) as intent extras (see [MainActivity.EXTRA_TRIP_FILTER_LINE]
+ * and [MainActivity.EXTRA_TRIP_FILTER_HEADSIGNS]); MainActivity consumes them
+ * to open the board filtered to that leg's trains.
  */
 class TripPlannerActivity : AppCompatActivity() {
 

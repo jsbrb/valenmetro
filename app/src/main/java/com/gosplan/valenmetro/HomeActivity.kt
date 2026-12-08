@@ -12,11 +12,8 @@ import androidx.core.view.WindowInsetsCompat
 
 /**
  * Home menu screen, opened from the departure board's MENÚ button. Presents
- * the app's three functions: nearest station, departure board, and trip planner.
- *
- * The two new features (nearest station, trip planner) are delivered in later
- * phases; until then their buttons render disabled with a "coming soon" label
- * so every intermediate release ships a coherent menu.
+ * the app's four functions: departure board, nearest station, trip planner,
+ * and view lines — all enabled and wired in [onCreate].
  *
  * Follows the same conventions as [InfoActivity]: retro LED styling, colors
  * applied programmatically via [ThemeManager], and locale applied before any
@@ -99,9 +96,12 @@ class HomeActivity : AppCompatActivity() {
     }
 
     /**
-     * Applies the current theme colors. Enabled option buttons use the theme
-     * button background (black text, like every button in the app); disabled
-     * ones keep the background but the alpha set in [onCreate] tones them down.
+     * Applies the current theme colors. Option buttons use the theme button
+     * background (black text, like every button in the app).
+     *
+     * Known gap (pending owner decision as a bugfix, not silently changed in a
+     * refactor pass): [R.id.optionLines] is not re-themed here and keeps its
+     * static amber background under non-amber themes.
      */
     private fun applyTheme() {
         val colors = ThemeManager.getColors(this)

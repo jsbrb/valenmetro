@@ -27,18 +27,17 @@ package com.gosplan.valenmetro.data
  *
  * ## Coverage
  *
- * **141 of 143** GTFS stops are mapped — every stop for which a MetroAPI
- * counterpart exists. The two remaining GTFS stops have **no** MetroAPI
+ * **141 of 144** GTFS stops are mapped — every stop for which a MetroAPI
+ * counterpart exists. The three remaining GTFS stops have **no** MetroAPI
  * station at matching coordinates and therefore cannot be mapped:
  *
+ * - GTFS 100 `Fira València` — no MetroAPI stop at matching coordinates
  * - GTFS 122 `Ayora`   — nearest MetroAPI stop (`Marítim`, id 115) is ~550 m away
  * - GTFS 121 `Amistat` — nearest MetroAPI stop (`Aragó`, id 24) is ~900 m away
  *
- * These two return null from [toApiId], which triggers the GTFS fallback in
+ * These three return null from [toApiId], which triggers the GTFS fallback in
  * [RemoteMetroApiDataSource]. If MetroAPI later exposes them, add the entries
  * here and bump [mappedCount].
- *
- * @see <a href="engram:discovery/metroapi-stop-id-mapping">Phase 0 discovery artifact</a>
  */
 object StopIdMapper {
 
@@ -202,7 +201,7 @@ object StopIdMapper {
         198 to 198,  // Font del Barranc
 
         // Unmapped (no MetroAPI counterpart at matching coordinates):
-        //   121 Amistat   122 Ayora
+        //   100 Fira València   121 Amistat   122 Ayora
     )
 
     /** Total number of currently mapped stops. */
@@ -212,9 +211,9 @@ object StopIdMapper {
      * Returns the MetroAPI :parada id for the given GTFS stop_id.
      *
      * @param gtfsStopId The stop_id from GTFS stops.txt.
-     * @return The MetroAPI id, or null if the stop is not mapped (e.g. GTFS 121
-     *         Amistat / 122 Ayora, which have no MetroAPI counterpart). Null
-     *         triggers the GTFS fallback in the remote data source.
+     * @return The MetroAPI id, or null if the stop is not mapped (e.g. GTFS 100
+     *         Fira València / 121 Amistat / 122 Ayora, which have no MetroAPI
+     *         counterpart). Null triggers the GTFS fallback in the remote data source.
      */
     fun toApiId(gtfsStopId: Int): Int? = gtfsToApi[gtfsStopId]
 
