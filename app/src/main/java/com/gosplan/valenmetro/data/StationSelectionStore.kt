@@ -1,6 +1,7 @@
 package com.gosplan.valenmetro.data
 
 import android.content.SharedPreferences
+import com.gosplan.valenmetro.SettingsManager
 import org.json.JSONArray
 
 /**
@@ -79,6 +80,18 @@ class StationSelectionStore(private val prefs: SharedPreferences) {
 
         prefs.edit()
             .putString(KEY_FAVORITE_STOPS, jsonArray.toString())
+            .apply()
+    }
+
+    /**
+     * Persists the currently selected station (board header + restart
+     * restore). Same keys/format the activity wrote before this logic was
+     * extracted — frozen persistence contract.
+     */
+    fun saveSelectedStop(stopId: Int, stopName: String) {
+        prefs.edit()
+            .putInt(SettingsManager.PREF_STOP_ID, stopId)
+            .putString(SettingsManager.PREF_STOP_NAME, stopName)
             .apply()
     }
 }
