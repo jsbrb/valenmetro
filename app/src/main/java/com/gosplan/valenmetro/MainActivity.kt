@@ -67,9 +67,10 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val NO_STATION = -1
-        private const val PREFS_NAME = "metro_torrent_prefs"
-        private const val PREF_STOP_ID = "selected_stop_id"
-        private const val PREF_STOP_NAME = "selected_stop_name"
+        // Values frozen in SettingsManager (persisted-data contract).
+        private const val PREFS_NAME = SettingsManager.PREFS_NAME
+        private const val PREF_STOP_ID = SettingsManager.PREF_STOP_ID
+        private const val PREF_STOP_NAME = SettingsManager.PREF_STOP_NAME
 
         /** Collapsed line count for incidencia texts; tap expands to full text. */
         private const val INCIDENCIA_COLLAPSED_LINES = 5

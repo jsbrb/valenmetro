@@ -39,7 +39,10 @@ import io.ktor.client.HttpClient
  */
 object AppContainer {
 
-    /** SharedPreferences name for the incidencias cache. */
+    /**
+     * SharedPreferences name for the incidencias cache. The legacy
+     * `metro_torrent_` value is persisted-data contract: do not rename.
+     */
     private const val INCIDENCIAS_PREFS = "metro_torrent_incidencias"
 
     /**

@@ -10,7 +10,20 @@ import android.content.Context
  */
 object SettingsManager {
 
-    private const val PREFS_NAME = "metro_torrent_prefs"
+    /**
+     * Single source of truth for the app's SharedPreferences contract.
+     *
+     * IMPORTANT: the string VALUE is persisted data for existing installs
+     * (selected station, theme, language, favorites). It must never be
+     * "renamed" — changing it would silently wipe user settings on update.
+     * The legacy `metro_torrent_` prefix is intentional and frozen.
+     */
+    const val PREFS_NAME = "metro_torrent_prefs"
+
+    /** Station selected on the board; also written by the trip planner. */
+    const val PREF_STOP_ID = "selected_stop_id"
+    const val PREF_STOP_NAME = "selected_stop_name"
+
     private const val KEY_SHOW_ARRIVAL_TIME = "show_arrival_time"
     private const val KEY_LANGUAGE = "app_language"
 

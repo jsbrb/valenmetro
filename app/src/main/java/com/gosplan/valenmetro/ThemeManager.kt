@@ -11,7 +11,8 @@ import android.graphics.Color
 object ThemeManager {
 
     private const val PREF_THEME = "selected_theme"
-    private const val PREFS_NAME = "metro_torrent_prefs"
+    // Value frozen in SettingsManager (persisted-data contract).
+    private const val PREFS_NAME = SettingsManager.PREFS_NAME
 
     enum class Theme(val key: String, val displayName: String) {
         AMBER("amber", "Ámbar"),

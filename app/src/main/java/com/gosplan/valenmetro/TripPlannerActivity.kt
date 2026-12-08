@@ -640,12 +640,11 @@ class TripPlannerActivity : AppCompatActivity() {
     /** Opens the departure board on the leg's boarding station with filter extras. */
     private fun openBoardForLeg(leg: TripLeg) {
         // Persist the boarding station so the board shows it (MainActivity
-        // reads metro_torrent_prefs / selected_stop_id + selected_stop_name —
-        // same keys MainActivity itself uses; T5 formalizes via extras).
-        getSharedPreferences("metro_torrent_prefs", MODE_PRIVATE)
+        // reads the same SettingsManager prefs contract; T5 formalizes via extras).
+        getSharedPreferences(SettingsManager.PREFS_NAME, MODE_PRIVATE)
             .edit()
-            .putInt("selected_stop_id", leg.fromStopId)
-            .putString("selected_stop_name", stopName(leg.fromStopId))
+            .putInt(SettingsManager.PREF_STOP_ID, leg.fromStopId)
+            .putString(SettingsManager.PREF_STOP_NAME, stopName(leg.fromStopId))
             .apply()
 
         val intent = Intent(this, MainActivity::class.java).apply {

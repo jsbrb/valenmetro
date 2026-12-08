@@ -70,9 +70,11 @@ import org.junit.runner.RunWith
 class MainActivityUiTest {
 
     companion object {
-        private const val PREFS_NAME = "metro_torrent_prefs"
-        private const val PREF_STOP_ID = "selected_stop_id"
-        private const val PREF_STOP_NAME = "selected_stop_name"
+        // Reference the production contract directly: if a value ever changes,
+        // the test setup would silently target the wrong prefs file.
+        private const val PREFS_NAME = SettingsManager.PREFS_NAME
+        private const val PREF_STOP_ID = SettingsManager.PREF_STOP_ID
+        private const val PREF_STOP_NAME = SettingsManager.PREF_STOP_NAME
 
         private const val TEST_STOP_ID = 42
         private const val TEST_STOP_NAME = "Test Station"
