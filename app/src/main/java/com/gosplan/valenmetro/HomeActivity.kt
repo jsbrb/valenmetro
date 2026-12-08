@@ -7,8 +7,8 @@ import android.view.View
 import android.view.animation.AnimationUtils
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
+import com.gosplan.valenmetro.ui.applySystemBarInsetsPadding
+import com.gosplan.valenmetro.ui.areAnimationsEnabled
 
 /**
  * Home menu screen, opened from the departure board's MENÚ button. Presents
@@ -32,24 +32,13 @@ class HomeActivity : AppCompatActivity() {
         setContentView(R.layout.activity_home)
 
         // Handle system bar insets for SDK 35 edge-to-edge enforcement
-        ViewCompat.setOnApplyWindowInsetsListener(
-            window.decorView.findViewById(android.R.id.content)
-        ) { view, windowInsets ->
-            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.setPadding(insets.left, insets.top, insets.right, insets.bottom)
-            WindowInsetsCompat.CONSUMED
-        }
+        applySystemBarInsetsPadding()
 
         applyTheme()
 
         // Start subtle blink animation on personal message (if animations
         // enabled) — same treatment the departure board gives its footer.
-        val animationScale = android.provider.Settings.Global.getFloat(
-            contentResolver,
-            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
-            1f
-        )
-        if (animationScale > 0f) {
+        if (areAnimationsEnabled()) {
             findViewById<TextView>(R.id.homePersonalMessage)?.startAnimation(
                 AnimationUtils.loadAnimation(this, R.anim.blink)
             )

@@ -13,8 +13,7 @@ import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
+import com.gosplan.valenmetro.ui.applySystemBarInsetsPadding
 import androidx.lifecycle.lifecycleScope
 import com.gosplan.valenmetro.parser.GtfsParser
 import com.gosplan.valenmetro.routing.LineCatalog
@@ -42,13 +41,7 @@ class LineDetailActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_line_detail)
 
-        ViewCompat.setOnApplyWindowInsetsListener(
-            window.decorView.findViewById(android.R.id.content)
-        ) { view, windowInsets ->
-            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.setPadding(insets.left, insets.top, insets.right, insets.bottom)
-            WindowInsetsCompat.CONSUMED
-        }
+        applySystemBarInsetsPadding()
 
         val number = intent.getStringExtra(EXTRA_LINE_NUMBER).orEmpty()
         findViewById<TextView>(R.id.lineDetailTitle).text =

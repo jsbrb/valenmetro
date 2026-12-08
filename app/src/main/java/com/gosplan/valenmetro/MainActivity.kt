@@ -12,8 +12,9 @@ import android.view.WindowManager
 import android.view.animation.AnimationUtils
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
+import com.gosplan.valenmetro.ui.applyLedDialogChrome
+import com.gosplan.valenmetro.ui.applySystemBarInsetsPadding
+import com.gosplan.valenmetro.ui.areAnimationsEnabled
 import android.view.inputmethod.InputMethodManager
 import android.widget.ArrayAdapter
 import android.widget.EditText
@@ -164,13 +165,7 @@ class MainActivity : AppCompatActivity() {
         // Handle system bar insets for SDK 35 edge-to-edge enforcement.
         // On Android 15+ the app draws behind the status and navigation bars,
         // so we add their height as padding on the content frame.
-        ViewCompat.setOnApplyWindowInsetsListener(
-            window.decorView.findViewById(android.R.id.content)
-        ) { view, windowInsets ->
-            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.setPadding(insets.left, insets.top, insets.right, insets.bottom)
-            WindowInsetsCompat.CONSUMED
-        }
+        applySystemBarInsetsPadding()
 
         // Load theme colors
         themeColors = ThemeManager.getColors(this)
@@ -255,12 +250,7 @@ class MainActivity : AppCompatActivity() {
         startClock()
 
         // Start subtle blink animation on personal message (if animations enabled)
-        val animationScale = android.provider.Settings.Global.getFloat(
-            contentResolver,
-            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
-            1f
-        )
-        if (animationScale > 0f) {
+        if (areAnimationsEnabled()) {
             personalMessage.startAnimation(AnimationUtils.loadAnimation(this, R.anim.blink))
         }
 
@@ -713,13 +703,7 @@ class MainActivity : AppCompatActivity() {
             imm.showSoftInput(searchField, InputMethodManager.SHOW_IMPLICIT)
 
             // Apply theme color to dialog chrome
-            val titleView = dialog.findViewById<TextView>(
-                resources.getIdentifier("alertTitle", "id", packageName)
-            )
-            titleView?.setTextColor(colors.primary)
-
-            val negativeButton = dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
-            negativeButton?.setTextColor(colors.primary)
+            dialog.applyLedDialogChrome(colors.primary)
         }
 
         dialog.show()

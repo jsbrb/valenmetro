@@ -8,8 +8,8 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
+import com.gosplan.valenmetro.ui.applyLedDialogChrome
+import com.gosplan.valenmetro.ui.applySystemBarInsetsPadding
 
 /**
  * Settings screen with retro LED aesthetic.
@@ -38,13 +38,7 @@ class SettingsActivity : AppCompatActivity() {
         setContentView(R.layout.activity_settings)
 
         // Handle system bar insets for SDK 35 edge-to-edge enforcement
-        ViewCompat.setOnApplyWindowInsetsListener(
-            window.decorView.findViewById(android.R.id.content)
-        ) { view, windowInsets ->
-            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.setPadding(insets.left, insets.top, insets.right, insets.bottom)
-            WindowInsetsCompat.CONSUMED
-        }
+        applySystemBarInsetsPadding()
 
         // Apply theme colors
         applyTheme()
@@ -164,13 +158,7 @@ class SettingsActivity : AppCompatActivity() {
             .create()
 
         dialog.setOnShowListener {
-            val titleView = dialog.findViewById<TextView>(
-                resources.getIdentifier("alertTitle", "id", packageName)
-            )
-            titleView?.setTextColor(colors.primary)
-
-            val negativeButton = dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
-            negativeButton?.setTextColor(colors.primary)
+            dialog?.applyLedDialogChrome(colors.primary)
         }
 
         dialog.show()
@@ -248,13 +236,7 @@ class SettingsActivity : AppCompatActivity() {
             .create()
 
         dialog.setOnShowListener {
-            val titleView = dialog.findViewById<TextView>(
-                resources.getIdentifier("alertTitle", "id", packageName)
-            )
-            titleView?.setTextColor(colors.primary)
-
-            val negativeButton = dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
-            negativeButton?.setTextColor(colors.primary)
+            dialog?.applyLedDialogChrome(colors.primary)
         }
 
         dialog.show()
