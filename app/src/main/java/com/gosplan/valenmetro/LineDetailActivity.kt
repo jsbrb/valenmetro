@@ -72,6 +72,14 @@ class LineDetailActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+
+        // Language changed in Settings while we were paused → recreate so
+        // attachBaseContext re-wraps every resource in the new locale.
+        if (LocaleHelper.needsUpdate(this)) {
+            recreate()
+            return
+        }
+
         applyTheme()
     }
 

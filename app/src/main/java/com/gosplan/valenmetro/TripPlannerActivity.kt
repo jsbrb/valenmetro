@@ -663,6 +663,13 @@ class TripPlannerActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
 
+        // Language changed in Settings while we were paused → recreate so
+        // attachBaseContext re-wraps every resource in the new locale.
+        if (LocaleHelper.needsUpdate(this)) {
+            recreate()
+            return
+        }
+
         // Theme may have changed in Settings while we were paused → re-apply
         // fresh colors (applyTheme is idempotent over this screen's views).
         applyTheme()

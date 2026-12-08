@@ -79,6 +79,15 @@ class HomeActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
 
+        // Language changed in Settings while we were paused → recreate so
+        // attachBaseContext re-wraps every resource in the new locale (the
+        // board's onResume has carried this contract since day one; the rest
+        // of the screens were missing it).
+        if (LocaleHelper.needsUpdate(this)) {
+            recreate()
+            return
+        }
+
         // Theme may have changed in Settings while we were paused → re-apply
         // fresh colors (applyTheme is idempotent over this screen's views).
         applyTheme()

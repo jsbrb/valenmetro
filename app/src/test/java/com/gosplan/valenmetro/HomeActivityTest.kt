@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -143,5 +144,25 @@ class HomeActivityTest {
                 assertThat(version.text).isEqualTo("v" + BuildConfig.VERSION_NAME)
             }
         }
+    }
+
+    @Test
+    fun `home recreates itself when the stored language changed while paused`() {
+        // Regression lock for the language-propagation bug: changing the
+        // language in Settings and coming back must reload every string in
+        // the new locale — onResume has to notice the mismatch and recreate.
+        val controller = Robolectric.buildActivity(HomeActivity::class.java).setup()
+        val home = controller.get()
+
+        SettingsManager.setLanguage(home, SettingsManager.LANG_VALENCIAN)
+
+        controller.pause()
+        controller.resume()
+        // recreate() enqueues its work on the main looper.
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+
+        // The current instance must be torn down (recreate) so a fresh one
+        // re-runs attachBaseContext with the new locale.
+        assertThat(home.isDestroyed || home.isFinishing).isTrue()
     }
 }
