@@ -26,7 +26,6 @@ import com.gosplan.valenmetro.data.incidencias.IncidenciasDisplay
 import com.gosplan.valenmetro.data.incidencias.buildIncidenciaDisplayText
 import com.gosplan.valenmetro.model.ErrorReason
 import com.gosplan.valenmetro.model.Incidencia
-import com.gosplan.valenmetro.model.Stop
 import com.gosplan.valenmetro.model.Train
 import com.gosplan.valenmetro.model.TrainResult
 import com.gosplan.valenmetro.ui.IncidenciasUiState
@@ -100,9 +99,6 @@ class MainActivity : AppCompatActivity() {
      * Cleared when rows are rebuilt (new data or station change).
      */
     private val minutesViews = mutableListOf<TextView>()
-
-    // Station list delivered by the ViewModel — used by the selector dialog.
-    private var stops: List<Stop> = emptyList()
 
     /** Cached render inputs so a theme change can re-render without refetching. */
     private var lastTrainResult: TrainResult? = null
@@ -299,7 +295,6 @@ class MainActivity : AppCompatActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { viewModel.trainState.collect { renderTrainState(it) } }
                 launch { viewModel.incidenciasState.collect { renderIncidenciasUi(it) } }
-                launch { viewModel.stops.collect { stops = it } }
             }
         }
     }
@@ -465,13 +460,21 @@ class MainActivity : AppCompatActivity() {
      * Opens the station selector. The implementation lives in
      * [StationSelectorDialog]; its behavior was pinned beforehand by
      * StationSelectorCharacterizationTest before this extraction.
+     *
+     * Reads the ViewModel's stop-list StateFlow snapshot at click time — the
+     * previous activity field depended on a second collector whose dispatch
+     * could lag the `NoStationSelected` render, silently consuming the
+     * auto-open guard without ever showing the dialog (CI-exposed race).
+     * [MainViewModel] always populates stops before that state, so the
+     * snapshot is the race-free source.
      */
     private fun showStationSelector() {
-        if (stops.isEmpty()) return
+        val stopList = viewModel.stops.value
+        if (stopList.isEmpty()) return
 
         StationSelectorDialog(
             context = this,
-            stops = stops,
+            stops = stopList,
             store = selectionStore,
             colors = themeColors,
             cancellable = viewModel.selectedStopId.value != NO_STATION,

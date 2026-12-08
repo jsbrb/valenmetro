@@ -159,6 +159,29 @@ class StationSelectorCharacterizationTest {
     // ─── Sections ────────────────────────────────────────────────────────────
 
     @Test
+    fun `selector auto-opens on first launch when no station is saved`() {
+        // Regression lock for the auto-open race: MainViewModel populates the
+        // stops StateFlow before emitting NoStationSelected, so reading the
+        // snapshot (not a second collector's field) must always show the
+        // dialog on a cold start without a saved station.
+        prefs().edit().putString("favorite_stops", "[10]").putString("recent_stops", "[20]").apply()
+
+        controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        shadowOf(android.os.Looper.getMainLooper()).runToEndOfTasks()
+
+        val dialog = ShadowDialog.getLatestDialog()
+        assertThat(dialog).isNotNull()
+        assertThat(dialog!!.isShowing()).isTrue()
+
+        val rows = rowTexts(listViewIn(dialog as AlertDialog))
+        assertThat(rows).containsExactly(
+            "★ FAVORITAS", "TORRENT",
+            "RECIENTES", "ALBORAYA PALMARET",
+            "TODAS", "PICASSENT"
+        ).inOrder()
+    }
+
+    @Test
     fun `selector lists favorites, then recents, then all stations`() {
         // Pre-configure: 10 favorite, 20 recent, 30 plain.
         prefs().edit().putString("favorite_stops", "[10]").putString("recent_stops", "[20]").apply()
