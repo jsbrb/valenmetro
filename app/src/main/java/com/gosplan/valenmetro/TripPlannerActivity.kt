@@ -633,22 +633,16 @@ class TripPlannerActivity : AppCompatActivity() {
 
     /** Opens the departure board on the leg's boarding station with filter extras. */
     private fun openBoardForLeg(leg: TripLeg) {
-        // Persist the boarding station so the board shows it (MainActivity
-        // reads the same SettingsManager prefs contract; T5 formalizes via extras).
+        // Persist the boarding station so a later plain board open defaults to
+        // it (same SettingsManager prefs contract the selector writes). The
+        // authoritative handoff for THIS open travels as intent extras.
         getSharedPreferences(SettingsManager.PREFS_NAME, MODE_PRIVATE)
             .edit()
             .putInt(SettingsManager.PREF_STOP_ID, leg.fromStopId)
             .putString(SettingsManager.PREF_STOP_NAME, stopName(leg.fromStopId))
             .apply()
 
-        val intent = Intent(this, MainActivity::class.java).apply {
-            putExtra(MainActivity.EXTRA_TRIP_FILTER_LINE, leg.line)
-            putStringArrayListExtra(
-                MainActivity.EXTRA_TRIP_FILTER_HEADSIGNS,
-                ArrayList(leg.headsignCounts.keys)
-            )
-        }
-        startActivity(intent)
+        startActivity(boardIntent(this, leg, stopName(leg.fromStopId)))
     }
 
     private fun showStatus(message: String) {
@@ -715,5 +709,27 @@ class TripPlannerActivity : AppCompatActivity() {
          * filtered out: they cannot produce a sensible metro route.
          */
         private const val ADDRESS_MAX_DISTANCE_METERS = 30_000.0
+
+        /**
+         * Builds the "VER TRENES" board intent for one leg: line + headsign
+         * filter extras plus the boarding stop (id + uppercase name). The
+         * extras are authoritative — MainActivity consumes them in both
+         * `onCreate` and `onNewIntent` (the activity is singleTask, so a
+         * prefs-only handoff would be ignored by an already-alive board).
+         */
+        @androidx.annotation.VisibleForTesting
+        internal fun boardIntent(
+            context: android.content.Context,
+            leg: TripLeg,
+            boardingStopName: String
+        ): Intent = Intent(context, MainActivity::class.java).apply {
+            putExtra(MainActivity.EXTRA_TRIP_FILTER_LINE, leg.line)
+            putStringArrayListExtra(
+                MainActivity.EXTRA_TRIP_FILTER_HEADSIGNS,
+                ArrayList(leg.headsignCounts.keys)
+            )
+            putExtra(MainActivity.EXTRA_BOARD_STOP_ID, leg.fromStopId)
+            putExtra(MainActivity.EXTRA_BOARD_STOP_NAME, boardingStopName)
+        }
     }
 }
