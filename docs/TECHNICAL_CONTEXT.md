@@ -318,3 +318,66 @@ formalización por extras se hizo solo para línea y headsigns.
   handoff.
 
 ---
+
+## 2026-12-13 — El handoff del planificador se reproducía en cada recreate (banner "zombie" y estación reimpuesta)
+
+### Feature / Área afectada
+
+`MainActivity` (`onCreate`/`onNewIntent`), contrato de extras del
+planificador (fix anterior del mismo día).
+
+### Problema
+
+Reporte del usuario: tras usar "VER TRENES" (o tras cambiar ajustes), el
+banner de filtrado del viaje reaparecía "como si hubiera seleccionado el
+planificador" aunque se hubiera descartado; parecía una caché extraña.
+
+### Causa
+
+Las extras del handoff viven en el **intent de la actividad**, que es
+pegajoso: `MainActivity` es `singleTask` y su `intent` sobrevive a
+`recreate()` (cambio de idioma en Ajustes → `LocaleHelper.needsUpdate` →
+`recreate()`; también restauración del proceso desde recents). El fix de
+2.7.1 hizo que `onCreate` consumiera esas extras en CADA recreación:
+`setupTripFilter` resucitaba el banner y —peor aún— el handoff de
+estación re-imponía la estación del tramo aunque el usuario hubiera
+cambiado de estación a mano. (En 2.7.0 ya existía el replay del banner;
+2.7.1 amplificó el defecto a la estación.)
+
+### Solución
+
+Contrato **consume-once** en `MainActivity`:
+- `onCreate`: con `savedInstanceState == null` (entrada nueva) aplica
+  estación y filtro y luego `consumeHandoffExtras()` retira las 4 claves
+  del intent activo; con `savedInstanceState != null` (recreate/restore)
+  NO re-aplica nada y llama a `viewModel.clearTripFilter()` para sostener
+  el invariante "sin banner = no filtro" (el ViewModel sobrevive al
+  recreate y podía quedar filtrando en silencio).
+- `onNewIntent`: aplicar → consumir (mismo retiro de extras).
+- La estación sobrevive al recreate por la vía correcta: `openBoardForLeg`
+  persiste la estación de subida en prefs, y la rama de restore usa prefs.
+
+### Archivos afectados
+
+- `app/src/main/java/com/gosplan/valenmetro/MainActivity.kt`
+- `app/src/test/java/com/gosplan/valenmetro/BoardStopHandoffTest.kt` (+2 casos)
+
+### Verificación
+
+- RED observado: los 2 casos nuevos fallaban contra 2.7.1 (extras
+  remanentes en el intent vivo y banner VISIBLE tras `recreate()`).
+- Suite JVM completa tras el fix: **282/282**
+  (`.\gradlew.bat :app:testDebugUnitTest`).
+
+### Decisiones técnicas
+
+- **Retirar las extras además de ignorarlas en restore**: `removeExtra`
+  cubre recreaciones dentro del proceso vivo; la guarda de
+  `savedInstanceState` cubre restauración post-muerte del proceso (donde
+  el sistema reentrega el intent original, ya que las mutaciones de
+  `removeExtra` no persisten fuera del proceso).
+- **No se movió el filtro al bundle de estado**: el handoff es por
+  definición efímero (una navegación), no estado de usuario; las prefs ya
+  cumplen el rol de persistencia de estación.
+
+---
