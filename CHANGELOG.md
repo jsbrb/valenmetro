@@ -1,6 +1,6 @@
 # Changelog
 
-## [Sin publicar]
+## [2.7.1] - 2026-12-13 (versionCode 20)
 
 ### Fixed
 - "VER TRENES" del planificador abre ahora el tablón en la estación de subida del tramo. Antes la estación viajaba solo por SharedPreferences (que el tablón lee únicamente al crearse); como la pantalla principal es `singleTask`, si el tablón ya estaba abierto el toque llegaba por `onNewIntent` y aplicaba el filtro de línea/destino pero NO cambiaba de estación: se veían los trenes de la estación abierta anteriormente (típicamente el destino) con el banner del destino, lo que parecía un viaje invertido
