@@ -207,10 +207,18 @@ class MainActivity : AppCompatActivity() {
         // reselection restores it via the same prefs. A planner handoff
         // (boarding-stop extras) wins over prefs when present — cold starts
         // of "VER TRENES" must land on the leg's boarding station too.
+        //
+        // Handoff is CONSUMED ONCE: the activity intent is sticky (singleTask
+        // + recreate), so on recreation/restore (savedInstanceState != null)
+        // the extras must NOT replay — the planner already persisted the
+        // boarding stop to prefs, which is the restore-correct source.
+        val restoring = savedInstanceState != null
         val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
         val savedStopId = prefs.getInt(PREF_STOP_ID, NO_STATION)
         val savedStopName = prefs.getString(PREF_STOP_NAME, null)
-        val handoffStopId = intent?.getIntExtra(EXTRA_BOARD_STOP_ID, NO_STATION) ?: NO_STATION
+        val handoffStopId =
+            if (restoring) NO_STATION
+            else intent?.getIntExtra(EXTRA_BOARD_STOP_ID, NO_STATION) ?: NO_STATION
         val effectiveStopId = if (handoffStopId != NO_STATION) handoffStopId else savedStopId
         val effectiveStopName =
             if (handoffStopId != NO_STATION) intent?.getStringExtra(EXTRA_BOARD_STOP_NAME)
@@ -228,7 +236,15 @@ class MainActivity : AppCompatActivity() {
 
         // Trip filter (planner handoff): banner + filtered board
         tripFilterBanner = findViewById(R.id.tripFilterBanner)
-        setupTripFilter(intent)
+        if (restoring) {
+            // Recreation must not resurrect a consumed handoff: the banner
+            // stays hidden and the surviving ViewModel loses any residual
+            // filter — the "no banner = no filter" invariant holds again.
+            viewModel.clearTripFilter()
+        } else {
+            setupTripFilter(intent)
+            consumeHandoffExtras()
+        }
 
         // Menu button: open the home menu (Main is singleTask root, so no duplicate stacks)
         menuButton.setOnClickListener { startActivity(Intent(this, HomeActivity::class.java)) }
@@ -477,11 +493,26 @@ class MainActivity : AppCompatActivity() {
         viewModel.selectStop(stopId)
     }
 
+    /**
+     * Strips the planner-handoff extras from the live activity intent after
+     * they have been applied, so any later recreation (language switch,
+     * system recreation) cannot replay an already-consumed handoff.
+     */
+    private fun consumeHandoffExtras() {
+        intent?.apply {
+            removeExtra(EXTRA_TRIP_FILTER_LINE)
+            removeExtra(EXTRA_TRIP_FILTER_HEADSIGNS)
+            removeExtra(EXTRA_BOARD_STOP_ID)
+            removeExtra(EXTRA_BOARD_STOP_NAME)
+        }
+    }
+
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
         setIntent(intent)
         applyStopHandoff(intent)
         setupTripFilter(intent)
+        consumeHandoffExtras()
     }
 
     /**
