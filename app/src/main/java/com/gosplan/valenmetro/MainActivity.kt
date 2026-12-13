@@ -72,12 +72,16 @@ class MainActivity : AppCompatActivity() {
 
         /**
          * Trip-filter extras contract (T5): the planner passes the boarding
-         * leg's line and the set of headsigns that serve it so the board can
-         * show only relevant trains. Constants live here because MainActivity
-         * is the consumer.
+         * leg's line, the set of headsigns that serve it, AND the boarding
+         * stop (id + display name) so the board shows exactly the station the
+         * user must ride from, even when the activity is already alive
+         * (singleTask → `onNewIntent`, where prefs are never re-read).
+         * Constants live here because MainActivity is the consumer.
          */
         const val EXTRA_TRIP_FILTER_LINE = "extra_trip_filter_line"
         const val EXTRA_TRIP_FILTER_HEADSIGNS = "extra_trip_filter_headsigns"
+        const val EXTRA_BOARD_STOP_ID = "extra_board_stop_id"
+        const val EXTRA_BOARD_STOP_NAME = "extra_board_stop_name"
     }
 
     private val viewModel: MainViewModel by viewModels {
@@ -200,14 +204,21 @@ class MainActivity : AppCompatActivity() {
 
         // Restore last selected station name from SharedPreferences.
         // The id itself is state-owned by the ViewModel's caller contract:
-        // reselection restores it via the same prefs.
+        // reselection restores it via the same prefs. A planner handoff
+        // (boarding-stop extras) wins over prefs when present — cold starts
+        // of "VER TRENES" must land on the leg's boarding station too.
         val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
         val savedStopId = prefs.getInt(PREF_STOP_ID, NO_STATION)
         val savedStopName = prefs.getString(PREF_STOP_NAME, null)
+        val handoffStopId = intent?.getIntExtra(EXTRA_BOARD_STOP_ID, NO_STATION) ?: NO_STATION
+        val effectiveStopId = if (handoffStopId != NO_STATION) handoffStopId else savedStopId
+        val effectiveStopName =
+            if (handoffStopId != NO_STATION) intent?.getStringExtra(EXTRA_BOARD_STOP_NAME)
+            else savedStopName
 
         // Set restored station name or prompt to select
-        stationName.text = if (savedStopId != NO_STATION && savedStopName != null) {
-            savedStopName.uppercase()
+        stationName.text = if (effectiveStopId != NO_STATION && effectiveStopName != null) {
+            effectiveStopName.uppercase()
         } else {
             getString(R.string.tap_to_select_station)
         }
@@ -247,8 +258,8 @@ class MainActivity : AppCompatActivity() {
 
         // Observe ViewModel state and kick off the initial GTFS load
         observeViewModel()
-        if (savedStopId != NO_STATION) {
-            viewModel.selectStop(savedStopId)
+        if (effectiveStopId != NO_STATION) {
+            viewModel.selectStop(effectiveStopId)
         }
         viewModel.start()
     }
@@ -450,9 +461,26 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Applies the boarding-stop handoff extras from a planner "VER TRENES"
+     * intent, if present. No-op for plain opens: an intent without stop
+     * extras must not move the station.
+     */
+    private fun applyStopHandoff(intent: Intent?) {
+        val stopId = intent?.getIntExtra(EXTRA_BOARD_STOP_ID, NO_STATION) ?: NO_STATION
+        if (stopId == NO_STATION) return
+        intent?.getStringExtra(EXTRA_BOARD_STOP_NAME)
+            ?.let { stationName.text = it.uppercase() }
+        // Stop any running countdown from the previous station; the
+        // ViewModel refresh restarts it when fresh data arrives.
+        stopCountdown()
+        viewModel.selectStop(stopId)
+    }
+
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
         setIntent(intent)
+        applyStopHandoff(intent)
         setupTripFilter(intent)
     }
 

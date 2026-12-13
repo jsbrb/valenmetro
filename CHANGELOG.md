@@ -1,5 +1,15 @@
 # Changelog
 
+## [Sin publicar]
+
+### Fixed
+- "VER TRENES" del planificador abre ahora el tablón en la estación de subida del tramo. Antes la estación viajaba solo por SharedPreferences (que el tablón lee únicamente al crearse); como la pantalla principal es `singleTask`, si el tablón ya estaba abierto el toque llegaba por `onNewIntent` y aplicaba el filtro de línea/destino pero NO cambiaba de estación: se veían los trenes de la estación abierta anteriormente (típicamente el destino) con el banner del destino, lo que parecía un viaje invertido
+- La entrega de estación se formalizó como extras de intent (`EXTRA_BOARD_STOP_ID` / `EXTRA_BOARD_STOP_NAME`), consumidas en `onCreate` (las extras ganan sobre las prefs) y en `onNewIntent`; un intent sin extras de estación nunca mueve la estación (apertura normal intacta)
+
+### Technical
+- Nuevo `TripPlannerActivity.boardIntent(context, leg, boardingStopName)`: único constructor del intent del atajo al tablón (línea + headsigns + estación de subida), con la escritura de prefs conservada como default para aperturas posteriores
+- Tests: `BoardStopHandoffTest` (4 casos Robolectric: tablón vivo via `onNewIntent`, apertura sin extras, arranque en frío con extras, y contrato del intent del planificador); suite completa 280/280
+
 ## [2.7.0] - 2026-12-08 (versionCode 19)
 
 ### Added
