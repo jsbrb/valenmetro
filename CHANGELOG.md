@@ -1,6 +1,6 @@
 # Changelog
 
-## [Sin publicar]
+## [2.7.2] - 2026-12-13 (versionCode 21)
 
 ### Fixed
 - El traspaso del planificador al tablón ahora se consume una sola vez: tras aplicarse, las extras se retiran del intent activo y una recreación de la pantalla (cambio de idioma, recreación del sistema, restauración tras cierre del proceso) ya no resucita el banner de filtrado ni reimpone la estación del tramo. Era el efecto "caché rara": el intent pegajoso de la actividad `singleTask` volvía a entregarse en cada `onCreate`. El recreado además limpia el filtro residual del ViewModel, restaurando el invariante "sin banner = sin filtro"
