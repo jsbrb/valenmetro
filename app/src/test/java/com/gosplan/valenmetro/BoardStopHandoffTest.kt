@@ -184,4 +184,64 @@ class BoardStopHandoffTest {
         assertThat(intent.getIntExtra(MainActivity.EXTRA_BOARD_STOP_ID, -1)).isEqualTo(10)
         assertThat(intent.getStringExtra(MainActivity.EXTRA_BOARD_STOP_NAME)).isEqualTo("TORRENT")
     }
+
+    @Test
+    fun `cold-start handoff is consumed once and not replayed on recreation`() {
+        // Production flow: openBoardForLeg writes prefs (boarding stop as the
+        // later default) and hands over the extras. Mirror both so a
+        // recreation restores the same station through prefs.
+        prefs().edit()
+            .putInt("selected_stop_id", 30)
+            .putString("selected_stop_name", "Picassent")
+            .apply()
+
+        val ctrl = Robolectric.buildActivity(
+            MainActivity::class.java,
+            handoffIntent(stopId = 30, stopName = "PICASSENT")
+        ).setup()
+        controller = ctrl
+        drain()
+        assertThat(header().text.toString()).isEqualTo("PICASSENT")
+        assertThat(banner().visibility).isEqualTo(View.VISIBLE)
+
+        // Consumption: the live activity intent must no longer carry the handoff.
+        val liveIntent = ctrl.get().intent
+        assertThat(liveIntent.getIntExtra(MainActivity.EXTRA_BOARD_STOP_ID, -1)).isEqualTo(-1)
+        assertThat(liveIntent.getStringExtra(MainActivity.EXTRA_TRIP_FILTER_LINE)).isNull()
+
+        // Recreation (language switch → recreate, system recreation) must NOT
+        // resurrect the banner: no banner = no filter.
+        controller = ctrl.recreate()
+        drain()
+        assertThat(banner().visibility).isEqualTo(View.GONE)
+        assertThat(header().text.toString()).isEqualTo("PICASSENT")
+    }
+
+    @Test
+    fun `live handoff via onNewIntent is also consumed once`() {
+        prefs().edit()
+            .putInt("selected_stop_id", 10)
+            .putString("selected_stop_name", "Torrent")
+            .apply()
+
+        val ctrl = Robolectric.buildActivity(MainActivity::class.java).setup()
+        controller = ctrl
+        drain()
+        assertThat(header().text.toString()).isEqualTo("TORRENT")
+
+        prefs().edit()
+            .putInt("selected_stop_id", 30)
+            .putString("selected_stop_name", "Picassent")
+            .apply()
+        ctrl.newIntent(handoffIntent(stopId = 30, stopName = "PICASSENT"))
+        drain()
+        assertThat(header().text.toString()).isEqualTo("PICASSENT")
+        assertThat(banner().visibility).isEqualTo(View.VISIBLE)
+        assertThat(ctrl.get().intent.getIntExtra(MainActivity.EXTRA_BOARD_STOP_ID, -1)).isEqualTo(-1)
+
+        controller = ctrl.recreate()
+        drain()
+        assertThat(banner().visibility).isEqualTo(View.GONE)
+        assertThat(header().text.toString()).isEqualTo("PICASSENT")
+    }
 }
