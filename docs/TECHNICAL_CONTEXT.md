@@ -244,3 +244,77 @@ la excepción RED.
   `main`) sin permiso explícito del maintainer, cada vez**.
 
 ---
+
+## 2026-12-13 — "VER TRENES" abría el tablón en la estación equivocada cuando el tablón ya estaba vivo
+
+### Feature / Área afectada
+
+Traspaso planificador → tablón (contrato T5):
+`TripPlannerActivity.openBoardForLeg` y `MainActivity`
+(`onCreate` / `onNewIntent`).
+
+### Problema
+
+Flujo del usuario: origen + destino en el planificador, toque en "VER
+TRENES" de un tramo → el tablón mostraba los trenes de la estación que
+estuviera abierta antes (típicamente el **destino**, que era lo último
+mirado) con el banner del headsign del destino, dando la sensación de un
+viaje invertido. Solo funcionaba bien cuando el tablón se creaba desde
+cero.
+
+### Causa
+
+El traspaso de estación se implementó escribiendo
+`SettingsManager.PREF_STOP_ID` en `openBoardForLeg`, y `MainActivity`
+solo lee esas prefs en `onCreate`. Pero la actividad es
+`launchMode="singleTask"` (raíz de la task): si ya estaba viva, el toque
+llegaba por `onNewIntent`, que solo llamaba a `setupTripFilter` — el
+filtro de línea/destino se aplicaba, pero nunca se hacía
+`selectStop(fromStopId)` ni se actualizaba el encabezado. El KDoc de la
+clase ya prometía "boarding stop" dentro de las extras y el comentario
+interno lo admitía como deuda ("T5 formalizes via extras"): la
+formalización por extras se hizo solo para línea y headsigns.
+
+### Solución
+
+- Contrato de extras ampliado: `EXTRA_BOARD_STOP_ID` +
+  `EXTRA_BOARD_STOP_NAME` (constantes en `MainActivity`, consumidora).
+- `TripPlannerActivity.boardIntent(context, leg, boardingStopName)`
+  (`internal`, `@VisibleForTesting`) como único constructor del intent;
+  `openBoardForLeg` lo usa y mantiene la escritura de prefs (la estación
+  de subida queda como default para futuras aperturas normales, pero la
+  autoridad de CADA apertura son las extras).
+- `MainActivity.applyStopHandoff(intent)` en `onCreate` (extras ganan
+  sobre prefs) y en `onNewIntent`; misma receta que la selección manual
+  del diálogo: `stopCountdown()` + `viewModel.selectStop(id)`.
+- Sin extras de estación (apertura normal desde Home) la estación no se
+  mueve: se preserva el contrato previo "apertura simple = mostrar todo".
+
+### Archivos afectados
+
+- `app/src/main/java/com/gosplan/valenmetro/MainActivity.kt`
+- `app/src/main/java/com/gosplan/valenmetro/TripPlannerActivity.kt`
+- `app/src/test/java/com/gosplan/valenmetro/BoardStopHandoffTest.kt` (nuevo)
+
+### Verificación
+
+- TDD con RED observado: los 3 tests de comportamiento fallaban con el
+  síntoma exacto (`expected: TORRENT but was: ALBORAYA PALMARET`) antes
+  de implementar el consumidor.
+- Suite JVM completa tras el fix: **280/280**
+  (`.\gradlew.bat :app:testDebugUnitTest`), incluyendo
+  `StationSelectorCharacterizationTest`, que sigue anclando el contrato
+  de prefs intacto.
+
+### Decisiones técnicas
+
+- **Extras = autoridad, prefs = default**: las prefs siguen sirviendo al
+  arranque en frío y a las aperturas normales; no se eliminó esa
+  escritura para no cambiar el comportamiento de "última estación".
+- **Mismo camino en frío y en caliente**: `onCreate` también prioriza
+  las extras para que haya una sola semántica del handoff.
+- **No se tocó `RoutePlanner`**: las `TripLeg` estaban bien orientadas
+  (reconstrucción `addFirst` origen→destino); el bug era puramente de
+  handoff.
+
+---
